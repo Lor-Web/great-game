@@ -28,7 +28,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         }
       : undefined,
   },
-  plugins: [react(), generateSwManifest()],
+  plugins: [react(), !isSsrBuild && generateSwManifest()],
   test: {
     globals: true,
     environment: 'jsdom',

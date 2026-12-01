@@ -43,7 +43,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(request).catch(async () => {
       if (request.mode === 'navigate') {
-        return (await caches.match('/index.html')) || Response.error()
+        return (await caches.match('/')) || Response.error()
       }
 
       return (await caches.match(request)) || Response.error()

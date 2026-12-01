@@ -23,6 +23,10 @@ async function createServer() {
 
     app.use(vite.middlewares)
   } else {
+    app.get('/index.html', (_req, res) => {
+      res.redirect(301, '/')
+    })
+
     app.use(
       express.static(path.join(clientPath, 'dist/client'), { index: false })
     )
@@ -31,24 +35,26 @@ async function createServer() {
   app.get('/{*splat}', async (req, res, next) => {
     const url = req.originalUrl
 
+    if (url.startsWith('/assets/') || path.extname(req.path) !== '') {
+      return res.status(404).end()
+    }
+
     try {
-      let render: () => Promise<string>
+      let render: () => string
       let template: string
       if (vite) {
-        let template = await fs.readFile(
+        template = await fs.readFile(
           path.resolve(clientPath, 'index.html'),
           'utf-8'
         )
 
         template = await vite.transformIndexHtml(url, template)
 
-        const { render } = await vite.ssrLoadModule(
-          path.join(clientPath, 'src/entry-server.tsx')
-        )
-        const appHtml = await render()
-        const html = template.replace(`<!--ssr-outlet-->`, appHtml)
-
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
+        render = (
+          await vite.ssrLoadModule(
+            path.join(clientPath, 'src/entry-server.tsx')
+          )
+        ).render
       } else {
         template = await fs.readFile(
           path.join(clientPath, 'dist/client/index.html'),
@@ -61,12 +67,12 @@ async function createServer() {
         )
 
         render = (await import(pathToServer)).render
-
-        const appHtml = await render()
-        const html = template.replace(`<!--ssr-outlet-->`, appHtml)
-
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
       }
+
+      const appHtml = await render()
+      const html = template.replace(`<!--ssr-outlet-->`, appHtml)
+
+      res.status(200).set({ 'Content-Type': 'text/html' }).end(html)
     } catch (e) {
       if (vite) vite.ssrFixStacktrace(e as Error)
       next(e)
