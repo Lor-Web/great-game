@@ -24,6 +24,9 @@ export const GamePage = () => {
   const score = useAppSelector(state => state.game.score)
   const submittedSessions = useRef(new Set<number>())
   const pendingSessions = useRef(new Set<number>())
+  const gamePageRef = useRef<HTMLElement>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isFullscreenSupported, setIsFullscreenSupported] = useState(false)
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(
     SpriteId.Knight
@@ -66,6 +69,19 @@ export const GamePage = () => {
       setGameStatus('finished')
     }
   }, [gameStatus, timeLeft, gameStats.lives])
+
+  useEffect(() => {
+    setIsFullscreenSupported(Boolean(document.fullscreenEnabled))
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === gamePageRef.current)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+    }
+  }, [])
 
   const handleFall = useCallback(() => {
     setGameStats(stats => ({ ...stats, lives: Math.max(0, stats.lives - 1) }))
@@ -135,8 +151,24 @@ export const GamePage = () => {
     setSubmissionStatus('idle')
   }
 
+  const handleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement === gamePageRef.current) {
+        await document.exitFullscreen()
+      } else {
+        await gamePageRef.current?.requestFullscreen()
+      }
+    } catch (error) {
+      console.error('Fullscreen error:', error)
+    } finally {
+      if (gameStatus === 'playing') {
+        gamePageRef.current?.querySelector('canvas')?.focus()
+      }
+    }
+  }
+
   return (
-    <main className={styles.gamePage}>
+    <main ref={gamePageRef} className={styles.gamePage}>
       {!isOver && (
         <div className={styles.navigation}>
           <Link to={MAIN_PAGE_PATH} className={styles.backButton}>
@@ -152,6 +184,15 @@ export const GamePage = () => {
             </button>
           )}
         </div>
+      )}
+
+      {isFullscreenSupported && (
+        <button
+          type="button"
+          className={`${styles.backButton} ${styles.fullscreenButton}`}
+          onClick={handleFullscreen}>
+          {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
+        </button>
       )}
 
       <GameStats
