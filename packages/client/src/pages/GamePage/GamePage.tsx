@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
+import leaderboardAPI from '../../api/Models/leaderboard-api'
 import type { CharacterSkin } from '../../features/Game/constants'
 import { SpriteId } from '../../features/Game/enums'
 import Game from '../../features/Game/Game'
 import { MAIN_PAGE_PATH } from '../../shared/constants/routes.constant'
 import { restore } from '../../store/gameSlice'
+import { useAppSelector } from '../../store/hooks'
 import { DIFFICULTY_SETTINGS, type Difficulty } from './constants'
 import { GameOver } from './GameOver/GameOver'
 import { GameStart } from './GameStart/GameStart'
@@ -17,6 +19,9 @@ type GameStatus = 'ready' | 'playing' | 'finished' | 'won'
 
 export const GamePage = () => {
   const dispatch = useDispatch()
+  const user = useAppSelector(state => state.user.user)
+  const score = useAppSelector(state => state.game.score)
+  const submittedSession = useRef<number | null>(null)
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(
     SpriteId.Knight
@@ -67,6 +72,24 @@ export const GamePage = () => {
   }, [])
 
   const isOver = gameStatus === 'finished' || gameStatus === 'won'
+
+  useEffect(() => {
+    if (!isOver || !user || submittedSession.current === gameSession) {
+      return
+    }
+
+    submittedSession.current = gameSession
+
+    leaderboardAPI
+      .addResult({
+        score,
+        nickname: user.display_name || user.login,
+        avatar: user.avatar,
+      })
+      .catch(error => {
+        console.error('Не удалось отправить результат в лидерборд:', error)
+      })
+  }, [isOver, user, gameSession, score])
 
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
     const settings = DIFFICULTY_SETTINGS[newDifficulty]
