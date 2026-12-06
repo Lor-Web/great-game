@@ -20,6 +20,7 @@ import UserAPI, {
   type SignInRequest,
   type SignUpRequest,
   type UserDTO,
+  type YandexSignInRequest,
 } from '../Models/user-api'
 import type { HTTPError } from '../services/HTTPTransport'
 
@@ -88,9 +89,25 @@ class UserController {
     }
   }
 
+  public async signinWithYandex(
+    data: YandexSignInRequest,
+    dispatch: AppDispatch,
+    signal: AbortSignal
+  ) {
+    const sessionVersion = this.sessionVersion
+
+    await UserAPI.signinWithYandex(data, signal)
+    if (signal.aborted || sessionVersion !== this.sessionVersion) {
+      return null
+    }
+
+    return this.getUser(dispatch, signal, { allowOffline: false })
+  }
+
   public async getUser(
     dispatch: AppDispatch,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    { allowOffline = true } = {}
   ): Promise<UserDTO | null> {
     const requestId = ++this.getUserRequestId
     const sessionVersion = this.sessionVersion
@@ -133,7 +150,12 @@ class UserController {
         return null
       }
 
-      if (!navigator.onLine && hasOfflineAccess() && isOfflineError(error)) {
+      if (
+        allowOffline &&
+        !navigator.onLine &&
+        hasOfflineAccess() &&
+        isOfflineError(error)
+      ) {
         const offlineUser = getOfflineUser()
 
         if (offlineUser) {

@@ -42,12 +42,12 @@ export const ProfileInfo = ({
   useEffect(() => {
     if (isEditing) {
       form.setFieldsValue({
-        first_name: user.first_name,
-        second_name: user.second_name,
+        first_name: user.first_name ?? '',
+        second_name: user.second_name ?? '',
         display_name: user.display_name ?? '',
         login: user.login,
-        email: user.email,
-        phone: user.phone,
+        email: user.email ?? '',
+        phone: user.phone ?? '',
       })
     }
   }, [user, isEditing, form])

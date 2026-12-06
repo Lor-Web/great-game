@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async'
 import { Link } from 'react-router-dom'
 import styles from '../AuthLayout/AuthLayout.module.css'
 import LoginForm from './LoginForm/LoginForm'
+import { YandexLogin } from './YandexLogin'
 
 const { Title, Text } = Typography
 
@@ -26,7 +27,10 @@ export const LoginPage: React.FC = () => {
           Вход
         </Title>
 
-        <LoginForm />
+        <Flex vertical gap="middle">
+          <LoginForm />
+          <YandexLogin />
+        </Flex>
 
         <div className={styles.authFooter}>
           <Text type="secondary">Нет аккаунта? </Text>
