@@ -1,29 +1,30 @@
 import ReactDOM from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
-import { Provider } from 'react-redux'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
-import { AuthInitializer } from './components/AuthInitializer/AuthInitializer'
-import { ErrorBoundary } from './errorBoundary/ErrorBoundary'
-import { SsrApp } from './pages/SsrPage'
+
+import { AppShell } from '../src/appShell'
 import { routes } from './routes'
-import { store } from './store'
+import { createAppStore } from './store'
 import { registerServiceWorker } from './utils/registerServiceWorker'
 
-const router = createBrowserRouter(routes)
+declare global {
+  interface Window {
+    __INITIAL_STATE__?: Record<string, unknown>
+    __staticRouterHydrationData?: Record<string, unknown>
+  }
+}
 
-ReactDOM.hydrateRoot(document.getElementById('root') as HTMLElement, <SsrApp />)
+// Подхватываем состояние, собранное на сервере
+const store = createAppStore(window.__INITIAL_STATE__ as never)
 
-//todo вернуть содержимое после подключения редакса и роутера для ssr в hydrateRoot
-// ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-//   <ErrorBoundary>
-//     <Provider store={store}>
-//       <HelmetProvider>
-//         <AuthInitializer>
-//           <RouterProvider router={router} />
-//         </AuthInitializer>
-//       </HelmetProvider>
-//     </Provider>
-//   </ErrorBoundary>
-// )
+const router = createBrowserRouter(routes, {
+  hydrationData: window.__staticRouterHydrationData as never,
+})
+
+ReactDOM.hydrateRoot(
+  document.getElementById('root') as HTMLElement,
+  <AppShell store={store}>
+    <RouterProvider router={router} />
+  </AppShell>
+)
 
 registerServiceWorker()

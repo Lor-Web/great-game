@@ -12,3 +12,5 @@ tmp
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+/packages/server/**/*.js

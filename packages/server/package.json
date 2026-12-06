@@ -3,9 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "build": "tsc --p ./tsconfig.prod.json",
-    "preview": "node ./dist/index.js",
-    "dev": "cross-env NODE_ENV=development nodemon index.ts",
+    "build": "tsc -p tsconfig.server.json --noEmit",
+    "dev": "cross-env NODE_ENV=development ts-node index.ts",
     "test": "jest ."
   },
   "dependencies": {

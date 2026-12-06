@@ -11,14 +11,18 @@ export default defineConfig(({ isSsrBuild }) => ({
   server: {
     port: Number(process.env.CLIENT_PORT) || 3000,
   },
+  resolve: {
+    alias: {
+      '@shared': path.resolve(__dirname, 'src/shared'),
+    },
+  },
   define: {
     __EXTERNAL_SERVER_URL__: JSON.stringify(process.env.EXTERNAL_SERVER_URL),
     __INTERNAL_SERVER_URL__: JSON.stringify(process.env.INTERNAL_SERVER_URL),
   },
   build: {
-    outDir: isSsrBuild
-      ? path.join(__dirname, 'dist/server')
-      : path.join(__dirname, 'dist/client'),
+    outDir: isSsrBuild ? 'dist/ssr' : 'dist/client',
+    manifest: !isSsrBuild,
     rollupOptions: isSsrBuild
       ? {
           output: {
@@ -29,6 +33,9 @@ export default defineConfig(({ isSsrBuild }) => ({
       : undefined,
   },
   plugins: [react(), !isSsrBuild && generateSwManifest()],
+  ssr: {
+    noExternal: ['antd', '@ant-design/icons'],
+  },
   test: {
     globals: true,
     environment: 'jsdom',

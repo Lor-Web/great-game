@@ -1,35 +1,50 @@
-import cors from 'cors'
-import dotenv from 'dotenv'
-
-dotenv.config()
-
+import fs from 'node:fs'
+import path from 'node:path'
 import express from 'express'
-import { createClientAndConnect } from './db'
 
+const PORT = Number(process.env.PORT ?? 3000)
 const app = express()
-app.use(cors())
-const port = Number(process.env.SERVER_PORT) || 3001
 
-createClientAndConnect()
+// index: false — ключевое: статика отдаёт только ассеты
+const clientDist = path.resolve(__dirname, '../client/dist/client')
+app.use(express.static(clientDist, { index: false }))
 
-app.get('/friends', (_, res) => {
-  res.json([
-    { name: 'Саша', secondName: 'Панов' },
-    { name: 'Лёша', secondName: 'Садовников' },
-    { name: 'Серёжа', secondName: 'Иванов' },
-  ])
+const indexHtml = fs.readFileSync(path.join(clientDist, 'index.html'), 'utf-8')
+
+const jsMatch = indexHtml.match(/src="(\/assets\/[^"]+\.js)"/)
+const cssMatches = [...indexHtml.matchAll(/href="(\/assets\/[^"]+\.css)"/g)]
+
+const assets = {
+  js: jsMatch?.[1] ?? '/assets/index.js',
+  css: cssMatches.map(m => m[1]),
+}
+
+const {
+  renderPage,
+  renderErrorPage,
+} = require('../client/dist/ssr/entry-server')
+
+app.use(async (req, res) => {
+  try {
+    const url = `http://localhost:${PORT}${req.url}`
+    const request = new Request(url, {
+      method: req.method,
+      headers: req.headers as Record<string, string>,
+    })
+
+    const result = await renderPage(request, assets)
+
+    if ('redirect' in result && result.redirect) {
+      return res.redirect(result.statusCode, result.redirect)
+    }
+    res.status(result.statusCode).send(result.html)
+  } catch (error) {
+    console.error('SSR error:', error)
+    const { html } = renderErrorPage(error)
+    res.status(500).send(html)
+  }
 })
 
-app.get('/user', (_, res) => {
-  // Имя намеренно содержит "</script>" — проверка, что React экранирует
-  // значение при рендере в DOM и не создаёт XSS-уязвимость
-  res.json({ name: '</script>Степа', secondName: 'Степанов' })
-})
-
-app.get('/', (_, res) => {
-  res.json('👋 Howdy from the server :)')
-})
-
-app.listen(port, () => {
-  console.log(`  ➜ 🎸 Server is listening on port: ${port}`)
+app.listen(PORT, () => {
+  console.log(`Server is running at http://localhost:${PORT}`)
 })
