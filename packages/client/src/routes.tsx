@@ -1,3 +1,4 @@
+import { AuthInitializer } from './components/AuthInitializer/AuthInitializer'
 import { RouteErrorBoundary } from './errorBoundary/RouteErrorBoundary'
 import { ForumContent } from './pages/ForumPage/ForumContent/ForumContent'
 import {
@@ -10,6 +11,7 @@ import { Themes } from './pages/ForumPage/Themes/Themes'
 import GamePage from './pages/GamePage/GamePage'
 import { LeaderBoardPage } from './pages/LeaderBoardPage/LeaderBoardPage'
 import { LoginPage } from './pages/LoginPage/LoginPage'
+import { yandexOAuthCallback } from './pages/LoginPage/yandexOAuth'
 import { MainPage } from './pages/MainPage/MainPage'
 import { NotFoundPage } from './pages/NotFoundPage/NotFoundPage'
 import { ProfilePage } from './pages/ProfilePage/ProfilePage'
@@ -28,10 +30,21 @@ import {
   REGISTER_PAGE_PATH,
   SERVER_ERROR_PAGE_PATH,
   THEME_PAGE_PATH,
+  YANDEX_OAUTH_CALLBACK_PATH,
 } from './shared/constants/routes.constant'
+
+const yandexLoginPending = <p role="status">Вход через Яндекс…</p>
 
 export const routes = [
   {
+    path: YANDEX_OAUTH_CALLBACK_PATH,
+    loader: yandexOAuthCallback,
+    element: yandexLoginPending,
+    hydrateFallbackElement: yandexLoginPending,
+    ErrorBoundary: RouteErrorBoundary,
+  },
+  {
+    Component: AuthInitializer,
     ErrorBoundary: RouteErrorBoundary,
     children: [
       {

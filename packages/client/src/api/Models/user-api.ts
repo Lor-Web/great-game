@@ -1,9 +1,11 @@
 import { BaseAPI } from '../base-api'
+import { BASE_URL } from '../config'
 import {
   type SignUpResponse,
   SignUpResponseSchema,
   type UserDTO,
   UserDTOSchema,
+  YandexServiceIdSchema,
 } from '../Schemas/user.schema'
 import HTTPTransport from '../services/HTTPTransport'
 
@@ -14,6 +16,11 @@ const httpTransport = new HTTPTransport()
 export interface SignInRequest extends Record<string, unknown> {
   login: string
   password: string
+}
+
+export interface YandexSignInRequest extends Record<string, unknown> {
+  code: string
+  redirect_uri: string
 }
 
 export interface SignUpRequest extends Record<string, unknown> {
@@ -43,6 +50,28 @@ class UserAPI extends BaseAPI {
   // Авторизация
   signin(data: SignInRequest, signal?: AbortSignal) {
     return httpTransport.post<void>('/auth/signin', { data, signal })
+  }
+
+  async getYandexServiceId(redirectUri: string, signal: AbortSignal) {
+    const url = new URL(
+      `${BASE_URL.replace(/\/+$/, '')}/oauth/yandex/service-id`
+    )
+    url.searchParams.set('redirect_uri', redirectUri)
+
+    const response = await fetch(url, {
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+    })
+    if (!response.ok) {
+      throw new Error('Не удалось получить ID приложения Яндекса')
+    }
+
+    const { service_id } = YandexServiceIdSchema.parse(await response.json())
+    return service_id
+  }
+
+  signinWithYandex(data: YandexSignInRequest, signal?: AbortSignal) {
+    return httpTransport.post<void>('/oauth/yandex', { data, signal })
   }
 
   // Получение текущего пользователя (после авторизации)

@@ -7,15 +7,19 @@ export const SignUpResponseSchema = z.object({
 })
 export type SignUpResponse = z.infer<typeof SignUpResponseSchema>
 
+export const YandexServiceIdSchema = z.object({
+  service_id: z.string().min(1),
+})
+
 // основной объект пользователя
 export const UserDTOSchema = z.object({
   id: z.number(),
-  first_name: z.string(),
-  second_name: z.string(),
-  display_name: z.string().nullable().catch(null),
+  first_name: z.string().nullish(),
+  second_name: z.string().nullish(),
+  display_name: z.string().nullish(),
   login: z.string(),
-  email: z.string().email(),
-  phone: z.string(),
-  avatar: z.string().nullable().catch(null),
+  email: z.string().email().nullish(),
+  phone: z.string().nullish(),
+  avatar: z.string().nullish(),
 })
 export type UserDTO = z.infer<typeof UserDTOSchema>
