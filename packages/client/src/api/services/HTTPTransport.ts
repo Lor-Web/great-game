@@ -136,10 +136,12 @@ export class HTTPTransport {
       }
 
       // Слушаем событие отмены из хука
+      const handleAbort = () => {
+        xhr.abort()
+      }
+
       if (signal) {
-        signal.addEventListener('abort', () => {
-          xhr.abort() // отменяем сетевой запрос в браузере!
-        })
+        signal.addEventListener('abort', handleAbort, { once: true })
       }
 
       xhr.withCredentials = withCredentials

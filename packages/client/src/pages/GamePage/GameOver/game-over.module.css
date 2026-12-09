@@ -12,3 +12,10 @@
   text-align: center;
   text-shadow: 2px 2px var(--text-shadow);
 }
+
+.submissionStatus {
+  margin: 0;
+  color: var(--text-light);
+  text-align: center;
+  text-shadow: 2px 2px var(--text-shadow);
+}

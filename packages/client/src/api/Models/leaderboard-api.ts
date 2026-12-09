@@ -1,3 +1,7 @@
+import {
+  type LeaderboardResponse,
+  LeaderboardResponseSchema,
+} from '../Schemas/leaderboard.schema'
 import HTTPTransport from '../services/HTTPTransport'
 
 const httpTransport = new HTTPTransport()
@@ -15,10 +19,6 @@ export interface LeaderboardRequest extends Record<string, unknown> {
   data: LeaderboardData
   ratingFieldName: string
   teamName: string
-}
-
-export interface LeaderboardResponse {
-  data: LeaderboardData
 }
 
 export interface LeaderboardAllRequest extends Record<string, unknown> {
@@ -40,16 +40,21 @@ class LeaderboardAPI {
     })
   }
 
-  getAll() {
+  getAll(limit: number, cursor: number, signal?: AbortSignal) {
     const requestData: LeaderboardAllRequest = {
       ratingFieldName: LEADERBOARD_RATING_FIELD,
-      cursor: 0,
-      limit: 10,
+      cursor,
+      limit,
     }
 
-    return httpTransport.post<LeaderboardResponse[]>(
+    return httpTransport.post<LeaderboardResponse>(
       `/leaderboard/${LEADERBOARD_TEAM_NAME}`,
-      { data: requestData }
+      {
+        data: requestData,
+        signal,
+        validate: response =>
+          LeaderboardResponseSchema.safeParse(response).success,
+      }
     )
   }
 }
