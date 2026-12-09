@@ -7,12 +7,21 @@ import { GameScreen } from '../components/GameScreen/GameScreen'
 import screenStyles from '../components/GameScreen/game-screen.module.css'
 import styles from './game-over.module.css'
 
+type SubmissionStatus = 'idle' | 'sending' | 'success' | 'error'
+
 type GameOverProps = {
   won: boolean
   onRetry: () => void
+  submissionStatus: SubmissionStatus
+  onSubmitAgain: () => void
 }
 
-export const GameOver = ({ won, onRetry }: GameOverProps) => {
+export const GameOver = ({
+  won,
+  onRetry,
+  submissionStatus,
+  onSubmitAgain,
+}: GameOverProps) => {
   const score = useSelector((state: RootState) => state.game.score)
 
   return (
@@ -20,6 +29,26 @@ export const GameOver = ({ won, onRetry }: GameOverProps) => {
       <h1>{won ? 'LEVEL COMPLETE' : 'GAME OVER'}</h1>
 
       <p className={styles.score}>ВАШ СЧЁТ: {score}</p>
+
+      {submissionStatus === 'sending' && (
+        <p className={styles.submissionStatus}>Отправляем результат...</p>
+      )}
+
+      {submissionStatus === 'success' && (
+        <p className={styles.submissionStatus}>Результат сохранён!</p>
+      )}
+
+      {submissionStatus === 'error' && (
+        <>
+          <p className={styles.submissionStatus}>
+            Не удалось сохранить результат.
+          </p>
+
+          <Button className={screenStyles.button} onClick={onSubmitAgain}>
+            ОТПРАВИТЬ ЕЩЁ РАЗ
+          </Button>
+        </>
+      )}
 
       <Button type="primary" className={screenStyles.button} onClick={onRetry}>
         RETRY
