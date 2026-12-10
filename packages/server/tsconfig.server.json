@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2019",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
@@ -12,6 +12,8 @@
     "lib": ["ES2019", "DOM"],
     "types": ["node"],
     "baseUrl": ".",
+    "outDir": "dist",
+    "rootDir": "..",
     "paths": {
       "@shared/*": ["../client/src/shared/*"]
     }

@@ -2,9 +2,9 @@
   "name": "client",
   "version": "0.0.0",
   "scripts": {
-    "build": "vite build",
-    "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist/ssr --emptyOutDir",
-    "preview": "node server/index.js",
+    "dev": "vite --port 5173",
+    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist/ssr --emptyOutDir",
+    "preview": "vite preview --port 4173",
     "test": "vitest run",
     "test:watch": "vitest"
   },

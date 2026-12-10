@@ -1,16 +1,28 @@
-import { configureStore } from '@reduxjs/toolkit'
+import {
+  configureStore,
+  type PreloadedStateShapeFromReducersMapObject,
+} from '@reduxjs/toolkit'
+import type { Reducer, UnknownAction } from 'redux'
 import gameReducer from './gameSlice'
 import userReducer from './userSlice'
 
-export const createAppStore = () =>
+type SliceReducer<S> = Reducer<S, UnknownAction, S | undefined>
+
+const reducers = {
+  user: userReducer as SliceReducer<ReturnType<typeof userReducer>>,
+  game: gameReducer as SliceReducer<ReturnType<typeof gameReducer>>,
+}
+
+export type AppPreloadedState = PreloadedStateShapeFromReducersMapObject<
+  typeof reducers
+>
+
+export const createAppStore = (preloadedState?: AppPreloadedState) =>
   configureStore({
-    reducer: {
-      user: userReducer,
-      game: gameReducer,
-    },
+    reducer: reducers,
+    preloadedState,
   })
 
-// Типизация
 export type AppStore = ReturnType<typeof createAppStore>
 export type RootState = ReturnType<AppStore['getState']>
 export type AppDispatch = AppStore['dispatch']

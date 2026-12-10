@@ -1,6 +1,5 @@
 import type { Assets } from './render'
 
-//Заполняемый через ssr html шаблон
 export const htmlTemplate = (
   markup: string,
   state: string,
@@ -10,10 +9,14 @@ export const htmlTemplate = (
   <!DOCTYPE html>
   <html lang="ru">
     <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta charset="utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>Great Game</title>
-      ${assets.css.map(href => `<link rel="stylesheet" href="${href}">`).join('\n      ')}
+      <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+      ${assets.css.map(href => `<link rel="stylesheet" href="${href}" />`).join('\n      ')}
       ${antdStyleTags}
     </head>
     <body>
