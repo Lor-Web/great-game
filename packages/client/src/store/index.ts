@@ -26,3 +26,11 @@ export const createAppStore = (preloadedState?: AppPreloadedState) =>
 export type AppStore = ReturnType<typeof createAppStore>
 export type RootState = ReturnType<AppStore['getState']>
 export type AppDispatch = AppStore['dispatch']
+
+let clientStore: AppStore | undefined
+
+export const setClientStore = (store: AppStore) => {
+  clientStore = store
+}
+
+export const getClientStore = () => clientStore

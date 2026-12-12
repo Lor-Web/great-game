@@ -6,7 +6,7 @@ import {
   MAIN_PAGE_PATH,
   YANDEX_OAUTH_CALLBACK_PATH,
 } from '../../shared/constants/routes.constant'
-import { store } from '../../store'
+import { getClientStore } from '../../store'
 
 const STATE_KEY = 'yandex_oauth_state'
 const YANDEX_AUTHORIZE_URL = 'https://oauth.yandex.ru/authorize'
@@ -57,6 +57,9 @@ export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
       )
     }
     if (!code || params.has('error')) return replace(failed)
+
+    const store = getClientStore()
+    if (!store) return replace(failed)
 
     const redirectUri = new URL(YANDEX_OAUTH_CALLBACK_PATH, callbackUrl.origin)
     const user = await UserController.signinWithYandex(
