@@ -1,4 +1,5 @@
 export const LOGIN_PAGE_PATH = '/'
+export const YANDEX_OAUTH_CALLBACK_PATH = '/oauth'
 export const REGISTER_PAGE_PATH = '/sign-up'
 export const MAIN_PAGE_PATH = '/main'
 export const PROFILE_PAGE_PATH = '/profile'

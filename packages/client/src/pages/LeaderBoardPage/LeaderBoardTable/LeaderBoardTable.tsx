@@ -5,7 +5,10 @@ import type { LeaderBoardTableProps, LeaderboardRecord } from '../types'
 
 import styles from './leaderboard-table.module.css'
 
-export const LeaderBoardTable = ({ players }: LeaderBoardTableProps) => {
+export const LeaderBoardTable = ({
+  players,
+  loading,
+}: LeaderBoardTableProps) => {
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
 
@@ -60,6 +63,7 @@ export const LeaderBoardTable = ({ players }: LeaderBoardTableProps) => {
         dataSource={players}
         rowKey="id"
         pagination={false}
+        loading={loading}
       />
     </div>
   )
