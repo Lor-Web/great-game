@@ -6,11 +6,6 @@ import { generateSwManifest } from './plugins/generateSwManifest'
 
 dotenv.config()
 
-console.log('[vite config] файл загружен, noExternal:', [
-  'antd',
-  '@ant-design/icons',
-])
-
 // https://vitejs.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
   server: {

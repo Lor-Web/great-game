@@ -1,130 +1,178 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { Readable } from 'node:stream'
+import { pathToFileURL } from 'node:url'
 import express from 'express'
 import type { ViteDevServer } from 'vite'
 
+type RenderedData = {
+  markup: string
+  state: string
+  antdStyleTags: string
+}
+
+type RenderResult =
+  | { redirect: string; statusCode: number }
+  | (RenderedData & { statusCode: number })
+
+type RenderModule = {
+  renderPage: (request: Request) => Promise<RenderResult>
+  renderErrorPage: (
+    error: unknown
+  ) => Promise<RenderedData & { statusCode: number }>
+}
+
 const isProd = process.env.NODE_ENV === 'production'
-const PORT = Number(process.env.PORT ?? 3000)
+const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 3000)
+
+function resolveClientRoot(): string {
+  // Работает и при запуске из packages/server (dev), и из packages/server/dist/server (prod)
+  const fromCwd = path.resolve(process.cwd(), '../client')
+  if (fs.existsSync(fromCwd)) {
+    return fromCwd
+  }
+  return path.resolve(process.cwd(), 'packages/client')
+}
+
+function createFetchRequest(req: express.Request): Request {
+  const origin = `${req.protocol}://${req.get('host') ?? `localhost:${PORT}`}`
+  const url = new URL(req.originalUrl, origin)
+
+  const headers = new Headers()
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (Array.isArray(value)) {
+      for (const v of value) headers.append(key, v)
+    } else if (typeof value === 'string') {
+      headers.set(key, value)
+    }
+  }
+
+  const init: RequestInit & { duplex?: 'half' } = {
+    method: req.method,
+    headers,
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    init.body = Readable.toWeb(req) as ReadableStream
+    init.duplex = 'half'
+  }
+
+  return new Request(url.href, init)
+}
+
+function injectSsrData(template: string, data: RenderedData): string {
+  return template
+    .replace('<!--antd-styles-->', () => data.antdStyleTags)
+    .replace('<!--ssr-outlet-->', () => data.markup)
+    .replace('<!--initial-state-->', () => data.state)
+}
 
 async function startServer() {
   const app = express()
   let vite: ViteDevServer | undefined
 
-  const clientRoot = path.resolve(process.cwd(), '../client')
+  const clientRoot = resolveClientRoot()
   const clientDist = path.resolve(clientRoot, 'dist/client')
+  const devTemplatePath = path.resolve(clientRoot, 'index.html')
+  const prodTemplatePath = path.resolve(clientDist, 'index.html')
   const ssrEntrySrc = path.resolve(clientRoot, 'src/entry-server.tsx')
   const ssrEntryDist = path.resolve(clientRoot, 'dist/ssr/entry-server.js')
 
-  let prodAssets = { js: '/assets/index.js', css: [] as string[] }
-  let prodRender: {
-    renderPage: Function
-    renderErrorPage: Function
-  } | null = null
+  let prodTemplate = ''
+  let prodRender: RenderModule | null = null
+
+  const dynamicImport = new Function(
+    'specifier',
+    'return import(specifier)'
+  ) as (specifier: string) => Promise<unknown>
 
   if (!isProd) {
-    const dynamicImport = new Function(
-      'specifier',
-      'return import(specifier)'
-    ) as (specifier: string) => Promise<typeof import('vite')>
-    const { createServer } = await dynamicImport('vite')
+    const { createServer } = (await dynamicImport(
+      'vite'
+    )) as typeof import('vite')
 
-    const viteServer: ViteDevServer = await createServer({
+    vite = await createServer({
       root: clientRoot,
       configFile: path.join(clientRoot, 'vite.config.ts'),
       server: { middlewareMode: true },
       appType: 'custom',
     })
-    vite = viteServer
-    app.use(viteServer.middlewares)
+    app.use(vite.middlewares)
   } else {
     app.use(express.static(clientDist, { index: false }))
-
-    const indexHtml = fs.readFileSync(
-      path.join(clientDist, 'index.html'),
-      'utf-8'
-    )
-    const jsMatch = indexHtml.match(/src="(\/assets\/[^"]+\.js)"/)
-    const cssMatches = [...indexHtml.matchAll(/href="(\/assets\/[^"]+\.css)"/g)]
-
-    prodAssets = {
-      js: jsMatch?.[1] ?? '/assets/index.js',
-      css: cssMatches.map(m => m[1]),
-    }
-
-    prodRender = require(ssrEntryDist)
+    prodTemplate = fs.readFileSync(prodTemplatePath, 'utf-8')
+    prodRender = (await dynamicImport(
+      pathToFileURL(ssrEntryDist).href
+    )) as RenderModule
   }
 
   app.use(async (req, res) => {
+    if (isProd && path.extname(req.path) !== '') {
+      return res.status(404).end()
+    }
+
     const viteServer = vite
 
     try {
-      const url = `http://localhost:${PORT}${req.url}`
-      const request = new Request(url, {
-        method: req.method,
-        headers: req.headers as Record<string, string>,
-      })
+      const request = createFetchRequest(req)
+      let template = prodTemplate
+      let entry = prodRender
 
       if (viteServer) {
-        let template = fs.readFileSync(
-          path.join(clientRoot, 'index.html'),
-          'utf-8'
-        )
+        const rawTemplate = fs.readFileSync(devTemplatePath, 'utf-8')
         template = await viteServer.transformIndexHtml(
           req.originalUrl,
-          template
+          rawTemplate
         )
-
-        const entry = await viteServer.ssrLoadModule(ssrEntrySrc)
-        const result = await entry.renderPage(request, { js: '', css: [] })
-
-        if ('redirect' in result && result.redirect) {
-          return res.redirect(result.statusCode, result.redirect)
-        }
-
-        const rootMatch = result.html.match(
-          /<div id="root">([\s\S]*?)<\/div>\s*<script>window\.__INITIAL_STATE__/
-        )
-        const stateMatch = result.html.match(
-          /<script>window\.__INITIAL_STATE__\s*=\s*([\s\S]*?)<\/script>/
-        )
-        const stylesMatch = result.html.match(/<style[\s\S]*?<\/style>/g)
-
-        const appMarkup = rootMatch?.[1] ?? ''
-        const initialState = stateMatch?.[1] ?? '{}'
-        const antdStyles = stylesMatch ? stylesMatch.join('\n') : ''
-
-        const html = template
-          .replace('</head>', `${antdStyles}\n</head>`)
-          .replace(
-            '<div id="root"><!--ssr-outlet--></div>',
-            `<div id="root">${appMarkup}</div>\n<script>window.__INITIAL_STATE__ = ${initialState}</script>`
-          )
-
-        return res.status(result.statusCode).send(html)
+        entry = (await viteServer.ssrLoadModule(ssrEntrySrc)) as RenderModule
       }
 
-      const result = await prodRender!.renderPage(request, prodAssets)
+      if (!entry) {
+        throw new Error('SSR entry module is not loaded')
+      }
 
-      if ('redirect' in result && result.redirect) {
+      const result = await entry.renderPage(request)
+
+      if ('redirect' in result) {
         return res.redirect(result.statusCode, result.redirect)
       }
 
-      res.status(result.statusCode).send(result.html)
+      const html = injectSsrData(template, result)
+
+      return res
+        .status(result.statusCode)
+        .set({ 'Content-Type': 'text/html' })
+        .send(html)
     } catch (error) {
-      if (viteServer) {
-        viteServer.ssrFixStacktrace(error as Error)
+      if (viteServer && error instanceof Error) {
+        viteServer.ssrFixStacktrace(error)
       }
       console.error('SSR error:', error)
 
       try {
-        const entry = viteServer
-          ? await viteServer.ssrLoadModule(ssrEntrySrc)
-          : prodRender
-        const { html } = await entry!.renderErrorPage(error)
-        res.status(500).send(html)
+        let template = prodTemplate
+        let entry = prodRender
+
+        if (viteServer) {
+          const rawTemplate = fs.readFileSync(devTemplatePath, 'utf-8')
+          template = await viteServer.transformIndexHtml(
+            req.originalUrl,
+            rawTemplate
+          )
+          entry = (await viteServer.ssrLoadModule(ssrEntrySrc)) as RenderModule
+        }
+
+        if (entry) {
+          const errorData = await entry.renderErrorPage(error)
+          const html = injectSsrData(template, errorData)
+
+          return res.status(500).set({ 'Content-Type': 'text/html' }).send(html)
+        }
       } catch {
-        res.status(500).send('Internal Server Error')
+        // Fallback на простой текст, если упал даже рендер страницы ошибки
       }
+
+      return res.status(500).send('Internal Server Error')
     }
   })
 

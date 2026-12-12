@@ -82,6 +82,7 @@ export const routes = [
       {
         path: NOT_FOUND_PAGE_PATH,
         Component: NotFoundPage,
+        loader: () => new Response(null, { status: 404 }),
       },
       {
         path: SERVER_ERROR_PAGE_PATH,

@@ -1,4 +1,5 @@
 import { createCache, extractStyle, StyleProvider } from '@ant-design/cssinjs'
+import type { ReactElement } from 'react'
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import {
   createStaticHandler,
@@ -6,26 +7,40 @@ import {
   StaticRouterProvider,
 } from 'react-router-dom'
 import { AppShell } from '../appShell'
+import { ServerErrorPage } from '../pages/ServerErrorPage/ServerErrorPage'
 import { routes } from '../routes'
+import { SERVER_ERROR_PAGE_PATH } from '../shared/constants/routes.constant'
 import { createAppStore } from '../store'
-import { htmlTemplate } from './htmlTemplate'
 
-// Имена хешированных ассетов, прочитанные из index.html клиентской сборки иначе не получается подтягивать стили
-export type Assets = {
-  js: string
-  css: string[]
+export type RenderedData = {
+  markup: string
+  state: string
+  antdStyleTags: string
 }
 
-const DEFAULT_ASSETS: Assets = { js: '/assets/index.js', css: [] }
+function renderAppParts(element: ReactElement): RenderedData {
+  const store = createAppStore()
+  const styleCache = createCache()
 
-export async function renderPage(
-  request: Request,
-  assets: Assets = DEFAULT_ASSETS
-) {
+  const markup = renderToString(
+    <StyleProvider cache={styleCache}>
+      <AppShell store={store}>{element}</AppShell>
+    </StyleProvider>
+  )
+
+  const raw = extractStyle(styleCache)
+  const antdStyleTags =
+    typeof raw === 'string' ? raw : renderToStaticMarkup(raw)
+
+  const state = JSON.stringify(store.getState()).replace(/</g, '\\u003c')
+
+  return { markup, state, antdStyleTags }
+}
+
+export async function renderPage(request: Request) {
   const { query, dataRoutes } = createStaticHandler(routes)
   const context = await query(request)
 
-  // Редиректы и 404
   if (context instanceof Response) {
     return {
       statusCode: context.status,
@@ -33,65 +48,47 @@ export async function renderPage(
     }
   }
 
-  // Каждому запросу — свой стор и свой кеш стилей
-  const store = createAppStore()
-  const styleCache = createCache()
-
   const router = createStaticRouter(dataRoutes, context)
-
-  // выполняем гидрацию
-  const jsx = renderToString(
-    <StyleProvider cache={styleCache}>
-      <AppShell store={store}>
-        <StaticRouterProvider router={router} context={context} hydrate />
-      </AppShell>
-    </StyleProvider>
-  )
-
-  // Сгенерированные antd-стили превращаем в теги
-  const raw = extractStyle(styleCache)
-  const antdStyleTags =
-    typeof raw === 'string' ? raw : renderToStaticMarkup(raw)
-
-  // Экранируем "<", чтобы "</script>" внутри состояния не закрыл тег
-  const serializedState = JSON.stringify(store.getState()).replace(
-    /</g,
-    '\\u003c'
+  const parts = renderAppParts(
+    <StaticRouterProvider router={router} context={context} hydrate />
   )
 
   return {
-    html: htmlTemplate(jsx, serializedState, antdStyleTags, assets),
+    ...parts,
     statusCode: context.statusCode ?? 200,
   }
 }
 
-export async function renderErrorPage(
-  error: unknown,
-  assets: Assets = DEFAULT_ASSETS
-) {
+export async function renderErrorPage(error: unknown) {
   console.error('SSR error:', error)
 
-  const store = createAppStore()
-  const styleCache = createCache()
+  try {
+    const { query, dataRoutes } = createStaticHandler(routes)
+    const fallbackRequest = new Request(
+      `http://localhost${SERVER_ERROR_PAGE_PATH}`
+    )
+    const context = await query(fallbackRequest)
 
-  const jsx = renderToString(
-    <StyleProvider cache={styleCache}>
-      <AppShell store={store}>
-        <div>Что-то пошло не так. Попробуйте обновить страницу.</div>
-      </AppShell>
-    </StyleProvider>
-  )
+    if (!(context instanceof Response)) {
+      const router = createStaticRouter(dataRoutes, context)
+      const parts = renderAppParts(
+        <StaticRouterProvider router={router} context={context} hydrate />
+      )
 
-  const raw = extractStyle(styleCache)
-  const antdStyleTags =
-    typeof raw === 'string' ? raw : renderToStaticMarkup(raw)
-  const serializedState = JSON.stringify(store.getState()).replace(
-    /</g,
-    '\\u003c'
-  )
+      return {
+        ...parts,
+        statusCode: 500,
+      }
+    }
+  } catch (fallbackError) {
+    console.error('Failed to render ServerErrorPage via router:', fallbackError)
+  }
+
+  // Запасной вариант без роутера
+  const parts = renderAppParts(<ServerErrorPage />)
 
   return {
-    html: htmlTemplate(jsx, serializedState, antdStyleTags, assets),
+    ...parts,
     statusCode: 500,
   }
 }

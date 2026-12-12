@@ -2,9 +2,11 @@
   "name": "client",
   "version": "0.0.0",
   "scripts": {
-    "dev": "vite --port 5173",
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist/ssr --emptyOutDir",
-    "preview": "vite preview --port 4173",
+    "dev": "vite",
+    "build": "yarn build:client && yarn build:ssr",
+    "build:client": "vite build --outDir dist/client",
+    "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist/ssr",
+    "preview": "vite preview --outDir dist/client",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -12,7 +14,6 @@
     "@reduxjs/toolkit": "^2.0.0",
     "antd": "^6.6.6",
     "dotenv": "^16.0.2",
-    "express": "^5.2.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-error-boundary": "^6.1.6",
