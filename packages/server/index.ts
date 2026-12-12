@@ -64,7 +64,10 @@ function injectSsrData(template: string, data: RenderedData): string {
   return template
     .replace('<!--antd-styles-->', () => data.antdStyleTags)
     .replace('<!--ssr-outlet-->', () => data.markup)
-    .replace('<!--initial-state-->', () => data.state)
+    .replace(
+      '<!--initial-state-->',
+      () => `<script>window.__INITIAL_STATE__ = ${data.state}</script>`
+    )
 }
 
 async function startServer() {
