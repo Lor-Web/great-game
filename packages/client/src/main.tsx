@@ -1,38 +1,30 @@
-import { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
-import { Provider } from 'react-redux'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
-import { ErrorBoundary } from './errorBoundary/ErrorBoundary'
-import { SsrApp } from './pages/SsrPage'
+
+import { AppShell } from './appShell'
 import { routes } from './routes'
-import { store } from './store'
+import { type AppPreloadedState, createAppStore, setClientStore } from './store'
 import { registerServiceWorker } from './utils/registerServiceWorker'
 
-const router = createBrowserRouter(routes)
-const root = document.getElementById('root') as HTMLElement
+declare global {
+  interface Window {
+    __INITIAL_STATE__?: AppPreloadedState
+    __staticRouterHydrationData?: Record<string, unknown>
+  }
+}
 
-const app = (
-  <ErrorBoundary>
-    <Provider store={store}>
-      <HelmetProvider>
-        <RouterProvider router={router} />
-      </HelmetProvider>
-    </Provider>
-  </ErrorBoundary>
+// Подхватываем состояние, собранное на сервере
+const store = createAppStore(window.__INITIAL_STATE__)
+setClientStore(store)
+const router = createBrowserRouter(routes, {
+  hydrationData: window.__staticRouterHydrationData as never,
+})
+
+ReactDOM.hydrateRoot(
+  document.getElementById('root') as HTMLElement,
+  <AppShell store={store}>
+    <RouterProvider router={router} />
+  </AppShell>
 )
-
-function HydratedApp() {
-  const [hydrated, setHydrated] = useState(false)
-  useEffect(() => setHydrated(true), [])
-
-  return hydrated ? app : <SsrApp />
-}
-
-if (root.firstElementChild) {
-  ReactDOM.hydrateRoot(root, <HydratedApp />)
-} else {
-  ReactDOM.createRoot(root).render(app)
-}
 
 registerServiceWorker()

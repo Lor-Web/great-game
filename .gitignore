@@ -12,3 +12,9 @@ tmp
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+/packages/server/**/*.js
+
+# Lockfiles (используем только yarn.lock)
+package-lock.json
+pnpm-lock.yaml

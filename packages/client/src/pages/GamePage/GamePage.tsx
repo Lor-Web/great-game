@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
+import leaderboardAPI from '../../api/Models/leaderboard-api'
 import type { CharacterSkin } from '../../features/Game/constants'
 import { SpriteId } from '../../features/Game/enums'
 import Game from '../../features/Game/Game'
 import { MAIN_PAGE_PATH } from '../../shared/constants/routes.constant'
 import { restore } from '../../store/gameSlice'
+import { useAppSelector } from '../../store/hooks'
 import { DIFFICULTY_SETTINGS, type Difficulty } from './constants'
 import { GameOver } from './GameOver/GameOver'
 import { GameStart } from './GameStart/GameStart'
@@ -14,9 +16,14 @@ import { GameStats } from './GameStats/GameStats'
 import styles from './game-page.module.css'
 
 type GameStatus = 'ready' | 'playing' | 'finished' | 'won'
+type SubmissionStatus = 'idle' | 'sending' | 'success' | 'error'
 
 export const GamePage = () => {
   const dispatch = useDispatch()
+  const user = useAppSelector(state => state.user.user)
+  const score = useAppSelector(state => state.game.score)
+  const submittedSessions = useRef(new Set<number>())
+  const pendingSessions = useRef(new Set<number>())
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(
     SpriteId.Knight
@@ -25,6 +32,8 @@ export const GamePage = () => {
   const [gameStatus, setGameStatus] = useState<GameStatus>('ready')
   const [timeLeft, setTimeLeft] = useState<number>(duration)
   const [gameSession, setGameSession] = useState(0)
+  const [submissionStatus, setSubmissionStatus] =
+    useState<SubmissionStatus>('idle')
   const [gameStats, setGameStats] = useState<{ lives: number; world: number }>({
     lives,
     world: 1,
@@ -68,6 +77,41 @@ export const GamePage = () => {
 
   const isOver = gameStatus === 'finished' || gameStatus === 'won'
 
+  const submitResult = useCallback(async () => {
+    if (
+      !user ||
+      submittedSessions.current.has(gameSession) ||
+      pendingSessions.current.has(gameSession)
+    ) {
+      return
+    }
+
+    pendingSessions.current.add(gameSession)
+    setSubmissionStatus('sending')
+
+    try {
+      await leaderboardAPI.addResult({
+        score,
+        nickname: user.display_name || user.login,
+        avatar: user.avatar,
+      })
+
+      submittedSessions.current.add(gameSession)
+      setSubmissionStatus('success')
+    } catch (error) {
+      console.error('Не удалось отправить результат в лидерборд:', error)
+      setSubmissionStatus('error')
+    } finally {
+      pendingSessions.current.delete(gameSession)
+    }
+  }, [user, score, gameSession])
+
+  useEffect(() => {
+    if (isOver) {
+      void submitResult()
+    }
+  }, [isOver, submitResult])
+
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
     const settings = DIFFICULTY_SETTINGS[newDifficulty]
 
@@ -88,6 +132,7 @@ export const GamePage = () => {
       world: 1,
     })
     setGameStatus('ready')
+    setSubmissionStatus('idle')
   }
 
   return (
@@ -133,7 +178,14 @@ export const GamePage = () => {
         />
       )}
 
-      {isOver && <GameOver won={gameStatus === 'won'} onRetry={handleRetry} />}
+      {isOver && (
+        <GameOver
+          won={gameStatus === 'won'}
+          onRetry={handleRetry}
+          submissionStatus={submissionStatus}
+          onSubmitAgain={submitResult}
+        />
+      )}
     </main>
   )
 }
