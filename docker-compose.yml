@@ -32,6 +32,9 @@ services:
     environment:
       SERVER_PORT: ${SERVER_PORT}
       NODE_ENV: production
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - awesome
 
@@ -45,6 +48,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - ./tmp/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     networks:
       - awesome
   pgadmin:

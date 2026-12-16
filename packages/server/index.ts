@@ -1,10 +1,8 @@
 import cors from 'cors'
 import dotenv from 'dotenv'
 import express from 'express'
-
-// Импортировать подключение к БД (например, dbConnect / sequelize) и роутеры API
-// import { dbConnect } from './db'
-// import { apiRouter } from './routes'
+import { createCSequelizeAndSync } from './db'
+import router from './routes'
 
 dotenv.config()
 
@@ -19,20 +17,12 @@ app.use(
 )
 
 app.use(express.json())
-
-app.get('/api/forum', (_req, res) => {
-  res.json({ status: 'ok' })
-})
-
-// Подключение  API-роутов (форум, топики, комментарии и т. д.)
-// app.use('/api', apiRouter)
+app.use('/api', router)
 
 async function startServer() {
   try {
-    // 1. Сначала подключаемся к PostgreSQL (раскомментируйте, когда добавите БД)
-    // await dbConnect()
+    await createCSequelizeAndSync()
 
-    // 2. Затем запускаем HTTP-сервер
     app.listen(port, () => {
       console.log(`API Server is listening on port: ${port}`)
     })
