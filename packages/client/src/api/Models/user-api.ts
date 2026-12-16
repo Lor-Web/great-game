@@ -1,10 +1,10 @@
 import { BaseAPI } from '../base-api'
-import { BASE_URL } from '../config'
 import {
   type SignUpResponse,
   SignUpResponseSchema,
   type UserDTO,
   UserDTOSchema,
+  type YandexServiceId,
   YandexServiceIdSchema,
 } from '../Schemas/user.schema'
 import HTTPTransport from '../services/HTTPTransport'
@@ -33,12 +33,12 @@ export interface SignUpRequest extends Record<string, unknown> {
 }
 
 export interface ProfileUpdateRequest extends Record<string, unknown> {
-  first_name: string
-  second_name: string
-  display_name: string
+  first_name?: string
+  second_name?: string
+  display_name?: string
   login: string
-  email: string
-  phone: string
+  email?: string
+  phone?: string
 }
 
 export interface PasswordUpdateRequest extends Record<string, unknown> {
@@ -53,20 +53,16 @@ class UserAPI extends BaseAPI {
   }
 
   async getYandexServiceId(redirectUri: string, signal: AbortSignal) {
-    const url = new URL(
-      `${BASE_URL.replace(/\/+$/, '')}/oauth/yandex/service-id`
+    const { service_id } = await httpTransport.get<YandexServiceId>(
+      '/oauth/yandex/service-id',
+      {
+        data: { redirect_uri: redirectUri },
+        bypassCache: true,
+        withCredentials: false,
+        signal,
+        validate: data => YandexServiceIdSchema.safeParse(data).success,
+      }
     )
-    url.searchParams.set('redirect_uri', redirectUri)
-
-    const response = await fetch(url, {
-      cache: 'no-store',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-    })
-    if (!response.ok) {
-      throw new Error('Не удалось получить ID приложения Яндекса')
-    }
-
-    const { service_id } = YandexServiceIdSchema.parse(await response.json())
     return service_id
   }
 

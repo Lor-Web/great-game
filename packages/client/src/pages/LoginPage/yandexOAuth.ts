@@ -15,6 +15,8 @@ export const YANDEX_ERROR_PARAM = 'yandex_error'
 export enum YandexOAuthError {
   Canceled = 'canceled',
   Failed = 'failed',
+  ProfileUnavailable = 'profile_unavailable',
+  SessionUnavailable = 'session_unavailable',
 }
 
 export async function startYandexLogin(signal: AbortSignal) {
@@ -25,7 +27,10 @@ export async function startYandexLogin(signal: AbortSignal) {
   const serviceId = await UserAPI.getYandexServiceId(redirectUri.href, signal)
   if (signal.aborted) return
 
-  const state = window.crypto.randomUUID()
+  const stateBytes = window.crypto.getRandomValues(new Uint8Array(16))
+  const state = Array.from(stateBytes, byte =>
+    byte.toString(16).padStart(2, '0')
+  ).join('')
   const authorizeUrl = new URL(YANDEX_AUTHORIZE_URL)
   authorizeUrl.search = new URLSearchParams({
     response_type: 'code',
@@ -43,33 +48,43 @@ export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
   const params = callbackUrl.searchParams
   const state = params.get('state')
   const code = params.get('code')
-  const failed = `${LOGIN_PAGE_PATH}?${YANDEX_ERROR_PARAM}=${YandexOAuthError.Failed}`
+  const backToLogin = (error: YandexOAuthError) =>
+    replace(`${LOGIN_PAGE_PATH}?${YANDEX_ERROR_PARAM}=${error}`)
 
   try {
     if (!state || state !== window.sessionStorage.getItem(STATE_KEY)) {
-      return replace(failed)
+      return backToLogin(YandexOAuthError.Failed)
     }
 
     window.sessionStorage.removeItem(STATE_KEY)
     if (params.get('error') === 'access_denied') {
-      return replace(
-        `${LOGIN_PAGE_PATH}?${YANDEX_ERROR_PARAM}=${YandexOAuthError.Canceled}`
-      )
+      return backToLogin(YandexOAuthError.Canceled)
     }
-    if (!code || params.has('error')) return replace(failed)
+    if (!code || params.has('error')) {
+      return backToLogin(YandexOAuthError.Failed)
+    }
 
     const store = getClientStore()
     if (!store) return replace(failed)
 
     const redirectUri = new URL(YANDEX_OAUTH_CALLBACK_PATH, callbackUrl.origin)
-    const user = await UserController.signinWithYandex(
+    const sessionCreated = await UserController.createYandexSession(
       { code, redirect_uri: redirectUri.href },
-      store.dispatch,
       request.signal
     )
-
-    return replace(user ? MAIN_PAGE_PATH : failed)
+    if (!sessionCreated) return backToLogin(YandexOAuthError.SessionUnavailable)
   } catch {
-    return replace(failed)
+    return backToLogin(YandexOAuthError.Failed)
+  }
+
+  try {
+    const user = await UserController.getUser(store.dispatch, request.signal, {
+      allowOffline: false,
+    })
+    return user
+      ? replace(MAIN_PAGE_PATH)
+      : backToLogin(YandexOAuthError.SessionUnavailable)
+  } catch {
+    return backToLogin(YandexOAuthError.ProfileUnavailable)
   }
 }

@@ -7,6 +7,9 @@ import type { ProfileInfoProps } from '../types'
 
 import styles from './profile-info.module.css'
 
+const profileFieldText = (value?: string | null) =>
+  value?.trim() || 'Не указано'
+
 export const ProfileInfo = ({
   user,
   isEditing,
@@ -23,9 +26,19 @@ export const ProfileInfo = ({
   }
 
   const handleSubmit = async (values: ProfileUpdateRequest) => {
+    const data: ProfileUpdateRequest = {
+      login: values.login.trim(),
+      first_name: values.first_name?.trim() || undefined,
+      second_name: values.second_name?.trim() || undefined,
+      display_name:
+        values.display_name?.trim() || (user.display_name ? '' : undefined),
+      email: values.email?.trim() || undefined,
+      phone: values.phone?.trim() || undefined,
+    }
+
     setIsLoading(true)
     try {
-      const updatedUser = await UserController.updateProfile(values, dispatch)
+      const updatedUser = await UserController.updateProfile(data, dispatch)
 
       if (!updatedUser) return
 
@@ -56,23 +69,37 @@ export const ProfileInfo = ({
     return (
       <section>
         <p>
-          Имя: <span className={styles.userData}>{user.first_name}</span>
+          Имя:{' '}
+          <span className={styles.userData}>
+            {profileFieldText(user.first_name)}
+          </span>
         </p>
         <p>
-          Фамилия: <span className={styles.userData}>{user.second_name}</span>
+          Фамилия:{' '}
+          <span className={styles.userData}>
+            {profileFieldText(user.second_name)}
+          </span>
         </p>
         <p>
           Имя в игре:{' '}
-          <span className={styles.userData}>{user.display_name}</span>
+          <span className={styles.userData}>
+            {profileFieldText(user.display_name)}
+          </span>
         </p>
         <p>
           Логин: <span className={styles.userData}>{user.login}</span>
         </p>
         <p>
-          Email: <span className={styles.userData}>{user.email}</span>
+          Email:{' '}
+          <span className={styles.userData}>
+            {profileFieldText(user.email)}
+          </span>
         </p>
         <p>
-          Телефон: <span className={styles.userData}>{user.phone}</span>
+          Телефон:{' '}
+          <span className={styles.userData}>
+            {profileFieldText(user.phone)}
+          </span>
         </p>
         <div className={styles.button}>
           <Button onClick={handleEdit}>Изменить данные</Button>
@@ -86,17 +113,11 @@ export const ProfileInfo = ({
       <h2>Редактирование данных</h2>
 
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
-        <Form.Item
-          label="Имя"
-          name="first_name"
-          rules={[{ required: true, message: 'Введите имя' }]}>
+        <Form.Item label="Имя" name="first_name">
           <Input />
         </Form.Item>
 
-        <Form.Item
-          label="Фамилия"
-          name="second_name"
-          rules={[{ required: true, message: 'Введите фамилию' }]}>
+        <Form.Item label="Фамилия" name="second_name">
           <Input />
         </Form.Item>
 
@@ -107,7 +128,9 @@ export const ProfileInfo = ({
         <Form.Item
           label="Логин"
           name="login"
-          rules={[{ required: true, message: 'Введите логин' }]}>
+          rules={[
+            { required: true, whitespace: true, message: 'Введите логин' },
+          ]}>
           <Input />
         </Form.Item>
 
@@ -115,16 +138,16 @@ export const ProfileInfo = ({
           label="Email"
           name="email"
           rules={[
-            { required: true, message: 'Введите email' },
-            { type: 'email', message: 'Введите корректный email' },
+            {
+              type: 'email',
+              transform: value => value?.trim(),
+              message: 'Введите корректный email',
+            },
           ]}>
           <Input />
         </Form.Item>
 
-        <Form.Item
-          label="Телефон"
-          name="phone"
-          rules={[{ required: true, message: 'Введите телефон' }]}>
+        <Form.Item label="Телефон" name="phone">
           <Input />
         </Form.Item>
 

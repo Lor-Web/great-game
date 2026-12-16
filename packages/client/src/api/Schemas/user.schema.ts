@@ -10,6 +10,7 @@ export type SignUpResponse = z.infer<typeof SignUpResponseSchema>
 export const YandexServiceIdSchema = z.object({
   service_id: z.string().min(1),
 })
+export type YandexServiceId = z.infer<typeof YandexServiceIdSchema>
 
 // основной объект пользователя
 export const UserDTOSchema = z.object({
