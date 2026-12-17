@@ -1,7 +1,9 @@
+import { message } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
 import leaderboardAPI from '../../api/Models/leaderboard-api'
+import type { GameCanvasHandle } from '../../features/Game/components/GameCanvas/GameCanvas'
 import type { CharacterSkin } from '../../features/Game/constants'
 import { SpriteId } from '../../features/Game/enums'
 import Game from '../../features/Game/Game'
@@ -25,8 +27,13 @@ export const GamePage = () => {
   const submittedSessions = useRef(new Set<number>())
   const pendingSessions = useRef(new Set<number>())
   const gamePageRef = useRef<HTMLElement>(null)
+  const gameRef = useRef<GameCanvasHandle>(null)
+  const [messageApi, contextHolder] = message.useMessage({
+    getContainer: () => gamePageRef.current ?? document.body,
+  })
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isFullscreenSupported, setIsFullscreenSupported] = useState(false)
+  const [isFullscreenPending, setIsFullscreenPending] = useState(false)
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(
     SpriteId.Knight
@@ -91,6 +98,10 @@ export const GamePage = () => {
     setGameStatus(status => (status === 'playing' ? 'won' : status))
   }, [])
 
+  const handleStart = useCallback(() => {
+    setGameStatus('playing')
+  }, [])
+
   const isOver = gameStatus === 'finished' || gameStatus === 'won'
 
   const submitResult = useCallback(async () => {
@@ -152,6 +163,12 @@ export const GamePage = () => {
   }
 
   const handleFullscreen = async () => {
+    if (isFullscreenPending) {
+      return
+    }
+
+    setIsFullscreenPending(true)
+
     try {
       if (document.fullscreenElement === gamePageRef.current) {
         await document.exitFullscreen()
@@ -160,15 +177,17 @@ export const GamePage = () => {
       }
     } catch (error) {
       console.error('Fullscreen error:', error)
+      messageApi.error('Failed to switch fullscreen mode')
     } finally {
-      if (gameStatus === 'playing') {
-        gamePageRef.current?.querySelector('canvas')?.focus()
-      }
+      setIsFullscreenPending(false)
+      gameRef.current?.focus()
     }
   }
 
   return (
     <main ref={gamePageRef} className={styles.gamePage}>
+      {contextHolder}
+
       {!isOver && (
         <div className={styles.navigation}>
           <Link to={MAIN_PAGE_PATH} className={styles.backButton}>
@@ -190,7 +209,8 @@ export const GamePage = () => {
         <button
           type="button"
           className={`${styles.backButton} ${styles.fullscreenButton}`}
-          onClick={handleFullscreen}>
+          onClick={handleFullscreen}
+          disabled={isFullscreenPending}>
           {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
         </button>
       )}
@@ -202,6 +222,7 @@ export const GamePage = () => {
       />
 
       <Game
+        ref={gameRef}
         key={gameSession}
         isPlaying={gameStatus === 'playing'}
         selectedSkin={selectedSkin}
@@ -215,7 +236,7 @@ export const GamePage = () => {
           onDifficultyChange={handleDifficultyChange}
           selectedSkin={selectedSkin}
           onSkinChange={setSelectedSkin}
-          onStart={() => setGameStatus('playing')}
+          onStart={handleStart}
         />
       )}
 
