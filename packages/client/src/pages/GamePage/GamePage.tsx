@@ -1,7 +1,9 @@
+import { message } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
 import leaderboardAPI from '../../api/Models/leaderboard-api'
+import type { GameCanvasHandle } from '../../features/Game/components/GameCanvas/GameCanvas'
 import type { CharacterSkin } from '../../features/Game/constants'
 import { SpriteId } from '../../features/Game/enums'
 import Game from '../../features/Game/Game'
@@ -24,6 +26,14 @@ export const GamePage = () => {
   const score = useAppSelector(state => state.game.score)
   const submittedSessions = useRef(new Set<number>())
   const pendingSessions = useRef(new Set<number>())
+  const gamePageRef = useRef<HTMLElement>(null)
+  const gameRef = useRef<GameCanvasHandle>(null)
+  const [messageApi, contextHolder] = message.useMessage({
+    getContainer: () => gamePageRef.current ?? document.body,
+  })
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isFullscreenSupported, setIsFullscreenSupported] = useState(false)
+  const [isFullscreenPending, setIsFullscreenPending] = useState(false)
   const [difficulty, setDifficulty] = useState<Difficulty>('easy')
   const [selectedSkin, setSelectedSkin] = useState<CharacterSkin>(
     SpriteId.Knight
@@ -67,12 +77,29 @@ export const GamePage = () => {
     }
   }, [gameStatus, timeLeft, gameStats.lives])
 
+  useEffect(() => {
+    setIsFullscreenSupported(Boolean(document.fullscreenEnabled))
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === gamePageRef.current)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+    }
+  }, [])
+
   const handleFall = useCallback(() => {
     setGameStats(stats => ({ ...stats, lives: Math.max(0, stats.lives - 1) }))
   }, [])
 
   const handleComplete = useCallback(() => {
     setGameStatus(status => (status === 'playing' ? 'won' : status))
+  }, [])
+
+  const handleStart = useCallback(() => {
+    setGameStatus('playing')
   }, [])
 
   const isOver = gameStatus === 'finished' || gameStatus === 'won'
@@ -135,8 +162,32 @@ export const GamePage = () => {
     setSubmissionStatus('idle')
   }
 
+  const handleFullscreen = async () => {
+    if (isFullscreenPending) {
+      return
+    }
+
+    setIsFullscreenPending(true)
+
+    try {
+      if (document.fullscreenElement === gamePageRef.current) {
+        await document.exitFullscreen()
+      } else {
+        await gamePageRef.current?.requestFullscreen()
+      }
+    } catch (error) {
+      console.error('Fullscreen error:', error)
+      messageApi.error('Failed to switch fullscreen mode')
+    } finally {
+      setIsFullscreenPending(false)
+      gameRef.current?.focus()
+    }
+  }
+
   return (
-    <main className={styles.gamePage}>
+    <main ref={gamePageRef} className={styles.gamePage}>
+      {contextHolder}
+
       {!isOver && (
         <div className={styles.navigation}>
           <Link to={MAIN_PAGE_PATH} className={styles.backButton}>
@@ -154,6 +205,16 @@ export const GamePage = () => {
         </div>
       )}
 
+      {isFullscreenSupported && (
+        <button
+          type="button"
+          className={`${styles.backButton} ${styles.fullscreenButton}`}
+          onClick={handleFullscreen}
+          disabled={isFullscreenPending}>
+          {isFullscreen ? 'EXIT FULLSCREEN' : 'FULLSCREEN'}
+        </button>
+      )}
+
       <GameStats
         lives={gameStats.lives}
         world={gameStats.world}
@@ -161,6 +222,7 @@ export const GamePage = () => {
       />
 
       <Game
+        ref={gameRef}
         key={gameSession}
         isPlaying={gameStatus === 'playing'}
         selectedSkin={selectedSkin}
@@ -174,7 +236,7 @@ export const GamePage = () => {
           onDifficultyChange={handleDifficultyChange}
           selectedSkin={selectedSkin}
           onSkinChange={setSelectedSkin}
-          onStart={() => setGameStatus('playing')}
+          onStart={handleStart}
         />
       )}
 
