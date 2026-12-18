@@ -35,14 +35,18 @@ export class ForumAPI {
     response: ExpressResponseModeledType<Topic>
   ) => {
     try {
-      const { body } = request
-      if (!body.title?.trim() || !body.authorId) {
+      const {
+        body: { title },
+      } = request
+      const authorId = response.locals.user?.id
+
+      if (!title?.trim() || !authorId) {
         return response
           .status(400)
           .json({ reason: 'Не переданы обязательные поля: title или authorId' })
       }
 
-      const topic = await forumTopicService.create(body)
+      const topic = await forumTopicService.create({ title, authorId })
       return response.status(201).json(topic)
     } catch (error) {
       return response.status(500).json({ reason: 'Ошибка при создании топика' })
@@ -153,7 +157,8 @@ export class ForumAPI {
   ) => {
     try {
       const topicId = Number(request.params.topicId)
-      const { content, authorId, parentId } = request.body
+      const { content, parentId } = request.body
+      const authorId = response.locals.user?.id
 
       if (Number.isNaN(topicId) || !content?.trim() || !authorId) {
         return response
@@ -161,11 +166,26 @@ export class ForumAPI {
           .json({ reason: 'Не переданы обязательные поля комментария' })
       }
 
+      let parentComment: Comment | null = null
+
+      if (parentId !== undefined && parentId !== null) {
+        parentComment = await forumCommentService.findOne(
+          parentId ?? 0,
+          topicId
+        )
+
+        if (!parentComment) {
+          return response
+            .status(400)
+            .json({ reason: 'Родительский комментарий не найден' })
+        }
+      }
+
       const comment = await forumCommentService.create({
         topicId,
         content,
         authorId,
-        parentId: parentId ?? null,
+        parentId: parentId ? parentComment?.id : null,
       })
 
       return response.status(201).json(comment)

@@ -42,7 +42,16 @@ export class ForumCommentService implements BaseRESTService {
       where,
       limit,
       offset,
-      order: [['createdAt', 'ASC']],
+      order: [['createdAt', 'id', 'ASC']],
+    })
+  }
+
+  public findOne = (id: number, topicId?: number) => {
+    return Comment.findOne({
+      where: {
+        id,
+        ...(topicId !== undefined ? { topicId } : {}),
+      },
     })
   }
 

@@ -16,7 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY package.json yarn.lock ./
 
-COPY package.json yarn.lock ./
 RUN yarn install
 
 COPY . .
@@ -30,7 +29,8 @@ WORKDIR /app
 
 COPY --from=builder /app/packages/server/dist/ /app/
 COPY --from=builder /app/packages/server/package.json /app/package.json
-RUN yarn install
+COPY --from=builder /app/yarn.lock /app/yarn.lock
+RUN yarn install --production=true --frozen-lockfile && yarn cache clean
 
 EXPOSE $SERVER_PORT
 CMD [ "node", "server/index.js" ]

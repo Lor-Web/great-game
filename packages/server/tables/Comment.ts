@@ -9,7 +9,6 @@ import {
   Column,
   DataType,
   ForeignKey,
-  HasMany,
   Index,
   Model,
   PrimaryKey,

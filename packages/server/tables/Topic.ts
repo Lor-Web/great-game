@@ -2,15 +2,18 @@ import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
+  NonAttribute,
 } from 'sequelize'
 import {
   AutoIncrement,
   Column,
   DataType,
+  HasMany,
   Model,
   PrimaryKey,
   Table,
 } from 'sequelize-typescript'
+import { Comment } from './Comment'
 
 @Table({ tableName: 'topics' })
 export class Topic extends Model<
@@ -37,6 +40,6 @@ export class Topic extends Model<
   declare createdAt: CreationOptional<Date>
   declare updatedAt: CreationOptional<Date>
 
-  //@HasMany(() => Comment, { onDelete: 'CASCADE' })
-  //comments!: Comment[]
+  @HasMany(() => Comment, { onDelete: 'CASCADE' })
+  declare comments?: NonAttribute<Comment[]>
 }
