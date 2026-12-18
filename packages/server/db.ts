@@ -1,28 +1,25 @@
-import { Client } from 'pg'
+import type { SequelizeOptions } from 'sequelize-typescript'
+import { Sequelize } from 'sequelize-typescript'
+import { Comment } from './tables/Comment'
+import { Topic } from './tables/Topic'
 
-const { POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, POSTGRES_PORT } =
-  process.env
+export const createSequelizeAndSync = async (): Promise<Sequelize | null> => {
+  const { POSTGRES_HOST, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB } =
+    process.env
 
-export const createClientAndConnect = async (): Promise<Client | null> => {
-  try {
-    const client = new Client({
-      user: POSTGRES_USER,
-      host: 'localhost',
-      database: POSTGRES_DB,
-      password: POSTGRES_PASSWORD,
-      port: Number(POSTGRES_PORT),
-    })
-
-    await client.connect()
-
-    const res = await client.query('SELECT NOW()')
-    console.log('  ➜ 🎸 Connected to the database at:', res?.rows?.[0].now)
-    client.end()
-
-    return client
-  } catch (e) {
-    console.error(e)
+  const sequelizeOptions: SequelizeOptions = {
+    host: POSTGRES_HOST || 'postgres',
+    port: 5432,
+    username: POSTGRES_USER || 'postgres',
+    password: POSTGRES_PASSWORD || 'postgres',
+    database: POSTGRES_DB || 'postgres',
+    dialect: 'postgres',
+    models: [Topic, Comment],
   }
 
-  return null
+  const sequelize = new Sequelize(sequelizeOptions)
+  await sequelize.authenticate()
+  await sequelize.sync()
+
+  return sequelize
 }
