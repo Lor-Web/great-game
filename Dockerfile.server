@@ -16,6 +16,7 @@ RUN yarn build --scope=client
 RUN rm -rf /app/packages/server/dist/ && yarn build --scope=server
 
 FROM node:${NODE_VERSION}-bookworm-slim AS production
+ENV NODE_ENV=production
 WORKDIR /app
 
 COPY --from=builder /app/packages/server/dist/ /app/

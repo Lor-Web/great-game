@@ -27,7 +27,6 @@ services:
     environment:
       - SERVER_PORT=${SERVER_PORT}
       - DATABASE_URL=${DATABASE_URL}
-      - NODE_ENV=${NODE_ENV}
       - INTERNAL_SERVER_URL=${INTERNAL_SERVER_URL}
       - EXTERNAL_SERVER_URL=${EXTERNAL_SERVER_URL}
     depends_on:
