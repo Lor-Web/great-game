@@ -53,6 +53,9 @@ export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
   const backToLogin = (error: YandexOAuthError) =>
     replace(`${LOGIN_PAGE_PATH}?${YANDEX_ERROR_PARAM}=${error}`)
 
+  const store = getClientStore()
+  if (!store) return backToLogin(YandexOAuthError.Failed)
+
   try {
     if (!state || state !== window.sessionStorage.getItem(STATE_KEY)) {
       return backToLogin(YandexOAuthError.Failed)
@@ -65,9 +68,6 @@ export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
     if (!code || params.has('error')) {
       return backToLogin(YandexOAuthError.Failed)
     }
-
-    const store = getClientStore()
-    if (!store) return replace(failed)
 
     const redirectUri = new URL(YANDEX_OAUTH_CALLBACK_PATH, callbackUrl.origin)
     const sessionCreated = await UserController.createYandexSession(
