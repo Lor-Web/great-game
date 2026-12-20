@@ -10,6 +10,7 @@ import styles from './profile-avatar.module.css'
 export const ProfileAvatar = ({ avatar, isEditing }: ProfileAvatarProps) => {
   const dispatch = useAppDispatch()
   const [isLoading, setIsLoading] = useState(false)
+  const [messageApi, contextHolder] = message.useMessage()
 
   const handleChange: UploadProps['onChange'] = async ({ file }) => {
     const selectedFile = file instanceof File ? file : file.originFileObj
@@ -19,12 +20,12 @@ export const ProfileAvatar = ({ avatar, isEditing }: ProfileAvatarProps) => {
     if (!selectedFile) return
 
     if (!selectedFile.type.startsWith('image/')) {
-      message.error('Выберите файл изображения')
+      messageApi.error('Выберите файл изображения')
       return
     }
 
     if (selectedFile.size > MAX_FILE_SIZE) {
-      message.error('Размер файла не должен превышать 5 МБ')
+      messageApi.error('Размер файла не должен превышать 5 МБ')
       return
     }
 
@@ -35,10 +36,10 @@ export const ProfileAvatar = ({ avatar, isEditing }: ProfileAvatarProps) => {
 
     try {
       await UserController.updateAvatar(formData, dispatch)
-      message.success('Аватар успешно обновлён')
+      messageApi.success('Аватар успешно обновлён')
     } catch (error) {
       console.error('Ошибка обновления аватара:', error)
-      message.error('Не удалось обновить аватар')
+      messageApi.error('Не удалось обновить аватар')
     } finally {
       setIsLoading(false)
     }
@@ -46,6 +47,7 @@ export const ProfileAvatar = ({ avatar, isEditing }: ProfileAvatarProps) => {
 
   return (
     <div className={styles.avatar}>
+      {contextHolder}
       {isEditing ? (
         <Upload
           accept="image/*"

@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { clearUser } from './userSlice'
 
 export type Theme = 'light' | 'dark'
 
@@ -20,6 +21,11 @@ const themeSlice = createSlice({
     toggleTheme: state => {
       state.current = state.current === 'light' ? 'dark' : 'light'
     },
+  },
+  extraReducers: builder => {
+    builder.addCase(clearUser, state => {
+      state.current = 'light'
+    })
   },
 })
 

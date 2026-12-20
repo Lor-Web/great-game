@@ -26,10 +26,8 @@ function ThemeSettings({ children }: { children: ReactNode }) {
             ? antdTheme.darkAlgorithm
             : antdTheme.defaultAlgorithm,
       }}>
-      <>
-        <ThemeSwitcher />
-        {children}
-      </>
+      <ThemeSwitcher />
+      {children}
     </ConfigProvider>
   )
 }

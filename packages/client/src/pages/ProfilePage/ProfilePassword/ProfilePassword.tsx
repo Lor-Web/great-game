@@ -8,6 +8,7 @@ import styles from './profile-password.module.css'
 export const ProfilePassword = ({ onSuccess }: ProfilePasswordProps) => {
   const [form] = Form.useForm<ProfilePasswordFormValues>()
   const [isLoading, setIsLoading] = useState(false)
+  const [messageApi, contextHolder] = message.useMessage()
 
   const handleSubmit = async (values: ProfilePasswordFormValues) => {
     setIsLoading(true)
@@ -18,12 +19,12 @@ export const ProfilePassword = ({ onSuccess }: ProfilePasswordProps) => {
         newPassword: values.newPassword,
       })
 
-      message.success('Пароль успешно изменён')
+      messageApi.success('Пароль успешно изменён')
       form.resetFields()
       onSuccess()
     } catch (error) {
       console.error('Ошибка смены пароля:', error)
-      message.error('Не удалось изменить пароль')
+      messageApi.error('Не удалось изменить пароль')
     } finally {
       setIsLoading(false)
     }
@@ -31,6 +32,7 @@ export const ProfilePassword = ({ onSuccess }: ProfilePasswordProps) => {
 
   return (
     <Form form={form} layout="vertical" onFinish={handleSubmit}>
+      {contextHolder}
       <Form.Item
         label="Старый пароль"
         name="oldPassword"
