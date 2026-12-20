@@ -2,8 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
+import { config } from 'dotenv'
 import express from 'express'
 import type { ViteDevServer } from 'vite'
+import type { UserDTO } from '../client/src/api/Schemas/user.schema'
+import { apiRouter } from './api'
+import { checkAuth } from './auth'
 
 type RenderedData = {
   markup: string
@@ -16,14 +20,15 @@ type RenderResult =
   | (RenderedData & { statusCode: number })
 
 type RenderModule = {
-  renderPage: (request: Request) => Promise<RenderResult>
+  renderPage: (request: Request, user?: UserDTO) => Promise<RenderResult>
   renderErrorPage: (
     error: unknown
   ) => Promise<RenderedData & { statusCode: number }>
 }
 
+config({ path: path.resolve(process.cwd(), '../..', '.env') })
 const isProd = process.env.NODE_ENV === 'production'
-const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 3000)
+const PORT = Number(process.env.SERVER_PORT ?? process.env.PORT ?? 3001)
 
 function resolveClientRoot(): string {
   // Работает и при запуске из packages/server (dev), и из packages/server/dist/server (prod)
@@ -72,6 +77,7 @@ function injectSsrData(template: string, data: RenderedData): string {
 
 async function startServer() {
   const app = express()
+  app.use('/api', apiRouter)
   let vite: ViteDevServer | undefined
 
   const clientRoot = resolveClientRoot()
@@ -109,6 +115,8 @@ async function startServer() {
     )) as RenderModule
   }
 
+  app.use(checkAuth)
+
   app.use(async (req, res) => {
     if (isProd && path.extname(req.path) !== '') {
       return res.status(404).end()
@@ -134,7 +142,7 @@ async function startServer() {
         throw new Error('SSR entry module is not loaded')
       }
 
-      const result = await entry.renderPage(request)
+      const result = await entry.renderPage(request, res.locals.user)
 
       if ('redirect' in result) {
         return res.redirect(result.statusCode, result.redirect)

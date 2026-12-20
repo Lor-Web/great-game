@@ -10,6 +10,7 @@ dotenv.config()
 export default defineConfig(({ isSsrBuild }) => ({
   server: {
     port: Number(process.env.CLIENT_PORT) || 3000,
+    proxy: { '/api/': `http://localhost:${process.env.SERVER_PORT || 3001}` },
   },
   resolve: {
     alias: {

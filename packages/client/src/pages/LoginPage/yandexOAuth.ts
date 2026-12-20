@@ -44,6 +44,8 @@ export async function startYandexLogin(signal: AbortSignal) {
 }
 
 export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
+  if (typeof window === 'undefined') return null
+
   const callbackUrl = new URL(request.url)
   const params = callbackUrl.searchParams
   const state = params.get('state')
@@ -88,3 +90,6 @@ export async function yandexOAuthCallback({ request }: LoaderFunctionArgs) {
     return backToLogin(YandexOAuthError.ProfileUnavailable)
   }
 }
+
+// Повторяем loader в браузере, где доступен sessionStorage с OAuth state.
+yandexOAuthCallback.hydrate = true

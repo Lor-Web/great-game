@@ -105,11 +105,12 @@ export class HTTPTransport {
       return Promise.reject(new Error('HTTP method is required'))
     }
 
-    // Формируем адрес через нативный класс URL
-    // const parsedURL = new URL(url, this.baseURL) пришлось заменить иначе не подтягивалась аватарка
     const normalizedBaseURL = `${this.baseURL.replace(/\/+$/, '')}/`
     const normalizedPath = url.replace(/^\/+/, '')
-    const parsedURL = new URL(normalizedPath, normalizedBaseURL)
+    const parsedURL = new URL(
+      normalizedPath,
+      new URL(normalizedBaseURL, window.location.origin)
+    )
 
     const isGet = method === METHODS.GET
 
