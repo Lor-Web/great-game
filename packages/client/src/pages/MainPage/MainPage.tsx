@@ -12,7 +12,7 @@ export const MainPage = () => {
   return (
     <div className={styles.background}>
       <div className={styles.hudheader}>
-        <div className={styles.logo}>GREAT GAME "MARIO ONLINE"</div>
+        <div className={styles.logo}>GREAT GAME</div>
         <nav className={styles.navigation}>
           {NavigationItems.map(item => (
             <Link key={item.to} to={item.to} className={styles.navigationLink}>
