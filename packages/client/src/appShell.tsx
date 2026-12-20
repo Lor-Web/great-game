@@ -2,6 +2,7 @@ import { theme as antdTheme, ConfigProvider } from 'antd'
 import { type ReactNode, useEffect } from 'react'
 import { HelmetProvider } from 'react-helmet-async'
 import { Provider } from 'react-redux'
+import { ThemeSwitcher } from './components/ThemeSwitcher/ThemeSwitcher'
 import { ErrorBoundary } from './errorBoundary/ErrorBoundary'
 import { useAppSelector } from './store/hooks'
 
@@ -25,7 +26,10 @@ function ThemeSettings({ children }: { children: ReactNode }) {
             ? antdTheme.darkAlgorithm
             : antdTheme.defaultAlgorithm,
       }}>
-      {children}
+      <>
+        <ThemeSwitcher />
+        {children}
+      </>
     </ConfigProvider>
   )
 }

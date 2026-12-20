@@ -1,4 +1,4 @@
-import { Button, message, Switch } from 'antd'
+import { Button, message } from 'antd'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import UserController from '../../api/Controllers/UserController'
@@ -7,7 +7,6 @@ import {
   MAIN_PAGE_PATH,
 } from '../../shared/constants/routes.constant'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
-import { toggleTheme } from '../../store/themeSlice'
 import { ProfileAvatar } from './ProfileAvatar/ProfileAvatar'
 import { ProfileInfo } from './ProfileInfo/ProfileInfo'
 import { ProfilePassword } from './ProfilePassword/ProfilePassword'
@@ -16,17 +15,11 @@ import styles from './profile-page.module.css'
 
 export const ProfilePage = () => {
   const user = useAppSelector(state => state.user.user)
-  const currentTheme = useAppSelector(state => state.theme.current)
+  const dispatch = useAppDispatch()
 
   const [isPasswordFormOpen, setIsPasswordFormOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isLogoutLoading, setIsLogoutLoading] = useState(false)
-
-  const dispatch = useAppDispatch()
-
-  const handleThemeChange = () => {
-    dispatch(toggleTheme())
-  }
 
   const navigate = useNavigate()
 
@@ -55,15 +48,6 @@ export const ProfilePage = () => {
       <div className={styles.profileBg}>
         <div className={styles.profileBgLight}>
           <ProfileAvatar avatar={user.avatar} isEditing={isEditing} />
-          <div className={styles.themeSwitcher}>
-            <span>Тёмная тема</span>
-            <Switch
-              checked={currentTheme === 'dark'}
-              onChange={handleThemeChange}
-              checkedChildren="Вкл"
-              unCheckedChildren="Выкл"
-            />
-          </div>
 
           {isPasswordFormOpen ? (
             <>

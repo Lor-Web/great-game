@@ -62,13 +62,3 @@
   padding: 16px;
   text-decoration: none;
 }
-
-.themeSwitcher {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  color: var(--profile-text);
-  font-family: Arial, sans-serif;
-  font-size: 14px;
-}
