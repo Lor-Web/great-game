@@ -15,12 +15,13 @@ import styles from './profile-page.module.css'
 
 export const ProfilePage = () => {
   const user = useAppSelector(state => state.user.user)
+  const dispatch = useAppDispatch()
 
   const [isPasswordFormOpen, setIsPasswordFormOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [isLogoutLoading, setIsLogoutLoading] = useState(false)
+  const [messageApi, contextHolder] = message.useMessage()
 
-  const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
   if (!user) {
@@ -35,7 +36,7 @@ export const ProfilePage = () => {
       navigate(LOGIN_PAGE_PATH, { replace: true })
     } catch (error) {
       console.error('Ошибка выхода:', error)
-      message.error('Не удалось выйти из аккаунта')
+      messageApi.error('Не удалось выйти из аккаунта')
     } finally {
       setIsLogoutLoading(false)
     }
@@ -43,6 +44,7 @@ export const ProfilePage = () => {
 
   return (
     <div className={styles.background}>
+      {contextHolder}
       <h1 className={styles.title}>ПРОФИЛЬ</h1>
 
       <div className={styles.profileBg}>
