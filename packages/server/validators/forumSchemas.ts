@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ALLOWED_EMOJI_CODES } from '../constants/allowedEmojiCodes'
 import {
   createPositiveIntSchema,
   nonNegativeIntSchema,
@@ -18,6 +19,7 @@ const reactionCodeSchema = z
   .min(1, 'Код реакции не может быть пустым')
   .max(255, 'Код реакции не должен превышать 255 символов')
   .regex(/^[0-9a-f]+(?:-[0-9a-f]+)*$/, 'Некорректный код реакции')
+  .refine(code => ALLOWED_EMOJI_CODES.has(code), 'Недопустимый код эмодзи')
 
 export const topicTitleSchema = z.object({
   title: z

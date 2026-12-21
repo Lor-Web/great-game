@@ -1,3 +1,4 @@
+import { ForeignKeyConstraintError } from 'sequelize'
 import {
   type CreateCommentRequest,
   forumCommentService,
@@ -5,6 +6,7 @@ import {
 import {
   forumReactionService,
   type ReactionSummary,
+  type ReactionTarget,
 } from '../services/ForumReactionService'
 import {
   type CreateTopicRequest,
@@ -34,6 +36,8 @@ type CommentsQuery = {
   limit?: string
   offset?: string
 }
+
+type ReactionTargetType = 'comment' | 'topic'
 
 export class ForumAPI {
   public static createTopic = async (
@@ -283,111 +287,152 @@ export class ForumAPI {
     }
   }
 
-  public static createReaction = async (
-    request: ExpressRequestModeledType<CreateReactionInput, { id: string }>,
-    response: ExpressResponseModeledType<Reaction>
-  ) => {
-    try {
-      const commentId = Number(request.params.id)
-      const authorId = Number(response.locals.user?.id)
-      const { code } = request.body
-
-      if (!Number.isInteger(authorId) || authorId <= 0) {
-        return response
-          .status(403)
-          .json({ reason: 'Пользователь не авторизован' })
-      }
-
-      const comment = await forumCommentService.findOne(commentId)
-
-      if (!comment) {
-        return response.status(404).json({ reason: 'Комментарий не найден' })
-      }
-
-      const [reaction, created] = await forumReactionService.create({
-        commentId,
-        authorId,
-        code,
-      })
-
-      if (!created) {
-        return response.status(409).json({ reason: 'Реакция уже существует' })
-      }
-
-      return response.status(201).json(reaction)
-    } catch (error) {
-      return response
-        .status(500)
-        .json({ reason: 'Ошибка при создании реакции' })
-    }
+  private static getReactionTarget = (
+    type: ReactionTargetType,
+    id: number
+  ): ReactionTarget => {
+    return type === 'comment' ? { commentId: id } : { topicId: id }
   }
 
-  public static getReactions = async (
-    request: ExpressRequestModeledType<unknown, { id: string }>,
-    response: ExpressResponseModeledType<ReactionSummary[]>
+  private static findReactionTarget = (
+    type: ReactionTargetType,
+    id: number
   ) => {
-    try {
-      const commentId = Number(request.params.id)
-      const authorId = Number(response.locals.user?.id)
-
-      if (!Number.isInteger(authorId) || authorId <= 0) {
-        return response
-          .status(403)
-          .json({ reason: 'Пользователь не авторизован' })
-      }
-
-      const comment = await forumCommentService.findOne(commentId)
-
-      if (!comment) {
-        return response.status(404).json({ reason: 'Комментарий не найден' })
-      }
-
-      const reactions = await forumReactionService.find(commentId, authorId)
-
-      return response.status(200).json(reactions)
-    } catch (error) {
-      return response
-        .status(500)
-        .json({ reason: 'Ошибка при получении реакций' })
-    }
+    return type === 'comment'
+      ? forumCommentService.findOne(id)
+      : forumTopicService.findById(id)
   }
 
-  public static deleteReaction = async (
-    request: ExpressRequestModeledType<unknown, { id: string; code: string }>,
-    response: ExpressResponseModeledType<{ deleted: boolean }>
-  ) => {
-    try {
-      const commentId = Number(request.params.id)
-      const authorId = Number(response.locals.user?.id)
-      const code = request.params.code.trim()
+  public static createReaction =
+    (type: ReactionTargetType) =>
+    async (
+      request: ExpressRequestModeledType<CreateReactionInput, { id: string }>,
+      response: ExpressResponseModeledType<Reaction>
+    ) => {
+      const notFoundReason =
+        type === 'comment' ? 'Комментарий не найден' : 'Топик не найден'
 
-      if (!Number.isInteger(authorId) || authorId <= 0) {
+      try {
+        const id = Number(request.params.id)
+        const authorId = Number(response.locals.user?.id)
+        const { code } = request.body
+
+        if (!Number.isInteger(authorId) || authorId <= 0) {
+          return response
+            .status(403)
+            .json({ reason: 'Пользователь не авторизован' })
+        }
+
+        const entity = await ForumAPI.findReactionTarget(type, id)
+
+        if (!entity) {
+          return response.status(404).json({ reason: notFoundReason })
+        }
+
+        const target = ForumAPI.getReactionTarget(type, id)
+
+        const [reaction, created] = await forumReactionService.create({
+          ...target,
+          authorId,
+          code,
+        })
+
+        if (!created) {
+          return response.status(409).json({ reason: 'Реакция уже существует' })
+        }
+
+        return response.status(201).json(reaction)
+      } catch (error) {
+        if (error instanceof ForeignKeyConstraintError) {
+          return response.status(404).json({ reason: notFoundReason })
+        }
+
         return response
-          .status(403)
-          .json({ reason: 'Пользователь не авторизован' })
+          .status(500)
+          .json({ reason: 'Ошибка при создании реакции' })
       }
-
-      const comment = await forumCommentService.findOne(commentId)
-
-      if (!comment) {
-        return response.status(404).json({ reason: 'Комментарий не найден' })
-      }
-
-      const deletedCount = await forumReactionService.delete({
-        commentId,
-        authorId,
-        code,
-      })
-
-      if (deletedCount === 0) {
-        return response.status(404).json({ reason: 'Реакция не найдена' })
-      }
-
-      return response.status(200).json({ deleted: true })
-    } catch (error) {
-      return response
-        .status(500)
-        .json({ reason: 'Ошибка при удалении реакции' })
     }
-  }
+
+  public static getReactions =
+    (type: ReactionTargetType) =>
+    async (
+      request: ExpressRequestModeledType<unknown, { id: string }>,
+      response: ExpressResponseModeledType<ReactionSummary[]>
+    ) => {
+      try {
+        const id = Number(request.params.id)
+        const authorId = Number(response.locals.user?.id)
+
+        if (!Number.isInteger(authorId) || authorId <= 0) {
+          return response
+            .status(403)
+            .json({ reason: 'Пользователь не авторизован' })
+        }
+
+        const entity = await ForumAPI.findReactionTarget(type, id)
+
+        if (!entity) {
+          return response.status(404).json({
+            reason:
+              type === 'comment' ? 'Комментарий не найден' : 'Топик не найден',
+          })
+        }
+
+        const target = ForumAPI.getReactionTarget(type, id)
+
+        const reactions = await forumReactionService.find(target, authorId)
+
+        return response.status(200).json(reactions)
+      } catch (error) {
+        return response
+          .status(500)
+          .json({ reason: 'Ошибка при получении реакций' })
+      }
+    }
+
+  public static deleteReaction =
+    (type: ReactionTargetType) =>
+    async (
+      request: ExpressRequestModeledType<unknown, { id: string; code: string }>,
+      response: ExpressResponseModeledType<{ deleted: boolean }>
+    ) => {
+      try {
+        const id = Number(request.params.id)
+        const authorId = Number(response.locals.user?.id)
+        const code = request.params.code.trim()
+
+        if (!Number.isInteger(authorId) || authorId <= 0) {
+          return response
+            .status(403)
+            .json({ reason: 'Пользователь не авторизован' })
+        }
+
+        const entity = await ForumAPI.findReactionTarget(type, id)
+
+        if (!entity) {
+          return response.status(404).json({
+            reason:
+              type === 'comment' ? 'Комментарий не найден' : 'Топик не найден',
+          })
+        }
+
+        const target = ForumAPI.getReactionTarget(type, id)
+
+        const deletedCount = await forumReactionService.delete({
+          ...target,
+          authorId,
+          code,
+        })
+
+        if (deletedCount === 0) {
+          return response.status(404).json({ reason: 'Реакция не найдена' })
+        }
+
+        return response.status(200).json({ deleted: true })
+      } catch (error) {
+        return response
+          .status(500)
+          .json({ reason: 'Ошибка при удалении реакции' })
+      }
+    }
 }

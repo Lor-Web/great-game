@@ -1,9 +1,13 @@
+import { QueryTypes } from 'sequelize'
 import { Reaction } from '../tables/Reaction'
 import type { BaseRESTService } from './BaseRESTService'
 
-export interface CreateReactionRequest {
+export type ReactionTarget =
+  | { commentId: number; topicId?: never }
+  | { topicId: number; commentId?: never }
+
+export type CreateReactionRequest = ReactionTarget & {
   code: string
-  commentId: number
   authorId: number
 }
 
@@ -13,58 +17,54 @@ export interface ReactionSummary {
   reactedByMe: boolean
 }
 
-export interface DeleteReactionRequest {
-  code: string
-  commentId: number
-  authorId: number
-}
+export type DeleteReactionRequest = CreateReactionRequest
 
 export class ForumReactionService implements BaseRESTService {
   public create = (data: CreateReactionRequest) => {
-    const { commentId, authorId, code } = data
-
     return Reaction.findOrCreate({
-      where: { commentId, authorId, code },
+      where: data,
       defaults: data,
     })
   }
 
   public find = async (
-    commentId: number,
+    target: ReactionTarget,
     authorId: number
   ): Promise<ReactionSummary[]> => {
-    const reactions = await Reaction.findAll({
-      where: { commentId },
-    })
+    const sequelize = Reaction.sequelize
 
-    const groupedReactions = new Map<string, ReactionSummary>()
-
-    for (const reaction of reactions) {
-      const existing = groupedReactions.get(reaction.code)
-
-      if (existing) {
-        existing.count += 1
-
-        if (reaction.authorId === authorId) {
-          existing.reactedByMe = true
-        }
-      } else {
-        groupedReactions.set(reaction.code, {
-          code: reaction.code,
-          count: 1,
-          reactedByMe: reaction.authorId === authorId,
-        })
-      }
+    if (!sequelize) {
+      throw new Error('Database connection is not initialized')
     }
 
-    return Array.from(groupedReactions.values())
+    const isComment = target.commentId !== undefined
+
+    const targetColumn = isComment ? 'commentId' : 'topicId'
+    const targetId = isComment ? target.commentId : target.topicId
+
+    return sequelize.query<ReactionSummary>(
+      `
+        SELECT
+          code,
+          COUNT(*)::integer AS count,
+          BOOL_OR("authorId" = :authorId) AS "reactedByMe"
+        FROM reactions
+        WHERE "${targetColumn}" = :targetId
+        GROUP BY code
+      `,
+      {
+        replacements: {
+          authorId,
+          targetId,
+        },
+        type: QueryTypes.SELECT,
+      }
+    )
   }
 
   public delete = (data: DeleteReactionRequest) => {
-    const { commentId, authorId, code } = data
-
     return Reaction.destroy({
-      where: { commentId, authorId, code },
+      where: data,
     })
   }
 }

@@ -1,5 +1,6 @@
 import type { SequelizeOptions } from 'sequelize-typescript'
 import { Sequelize } from 'sequelize-typescript'
+import { createReactions } from './migrations/createReactions'
 import { Comment } from './tables/Comment'
 import { Reaction } from './tables/Reaction'
 import { Topic } from './tables/Topic'
@@ -20,6 +21,12 @@ export const createSequelizeAndSync = async (): Promise<Sequelize | null> => {
 
   const sequelize = new Sequelize(sequelizeOptions)
   await sequelize.authenticate()
+
+  await Topic.sync()
+  await Comment.sync()
+
+  await createReactions(sequelize)
+
   await sequelize.sync()
 
   return sequelize

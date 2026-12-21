@@ -15,6 +15,7 @@ import {
   Table,
 } from 'sequelize-typescript'
 import { Comment } from './Comment'
+import { Topic } from './Topic'
 
 @Table({
   tableName: 'reactions',
@@ -22,6 +23,10 @@ import { Comment } from './Comment'
     {
       unique: true,
       fields: ['commentId', 'authorId', 'code'],
+    },
+    {
+      unique: true,
+      fields: ['topicId', 'authorId', 'code'],
     },
   ],
 })
@@ -43,9 +48,18 @@ export class Reaction extends Model<
   @ForeignKey(() => Comment)
   @Column({
     type: DataType.INTEGER,
-    allowNull: false,
+    allowNull: true,
+    defaultValue: null,
   })
-  commentId!: number
+  commentId!: number | null
+
+  @ForeignKey(() => Topic)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: true,
+    defaultValue: null,
+  })
+  topicId!: number | null
 
   @Column({
     type: DataType.INTEGER,
@@ -58,4 +72,7 @@ export class Reaction extends Model<
 
   @BelongsTo(() => Comment, { onDelete: 'CASCADE' })
   declare comment?: NonAttribute<Comment>
+
+  @BelongsTo(() => Topic, { onDelete: 'CASCADE' })
+  declare topic?: NonAttribute<Topic>
 }

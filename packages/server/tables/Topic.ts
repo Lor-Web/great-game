@@ -14,6 +14,7 @@ import {
   Table,
 } from 'sequelize-typescript'
 import { Comment } from './Comment'
+import { Reaction } from './Reaction'
 
 @Table({ tableName: 'topics' })
 export class Topic extends Model<
@@ -42,4 +43,7 @@ export class Topic extends Model<
 
   @HasMany(() => Comment, { onDelete: 'CASCADE' })
   declare comments?: NonAttribute<Comment[]>
+
+  @HasMany(() => Reaction, { onDelete: 'CASCADE' })
+  declare reactions?: NonAttribute<Reaction[]>
 }
