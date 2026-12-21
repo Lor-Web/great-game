@@ -19,6 +19,7 @@ type RequestOptions = {
   timeout?: number
   responseType?: XMLHttpRequestResponseType
   withCredentials?: boolean
+  bypassCache?: boolean
   validate?: (data: unknown) => boolean
   //Добавляем AbortSignal
   signal?: AbortSignal
@@ -66,6 +67,7 @@ function appendQueryParameters(urlObj: URL, data: QueryData): void {
 export class HTTPTransport {
   private readonly baseURL: string
   private readonly defaultTimeout = 5000
+  private cacheBustSequence = 0
 
   constructor(baseURL: string = BASE_URL) {
     this.baseURL = baseURL
@@ -94,6 +96,7 @@ export class HTTPTransport {
       data,
       responseType,
       withCredentials = true,
+      bypassCache = false,
       validate,
       signal,
     } = options
@@ -122,6 +125,14 @@ export class HTTPTransport {
       } catch (error) {
         return Promise.reject(error)
       }
+    }
+
+    if (isGet && bypassCache) {
+      // XMLHttpRequest не задаёт режим кеширования. Уникальный URL обходит кеш GET-запросов.
+      parsedURL.searchParams.set(
+        '_',
+        `${Date.now()}-${++this.cacheBustSequence}`
+      )
     }
 
     return new Promise<T>((resolve, reject) => {

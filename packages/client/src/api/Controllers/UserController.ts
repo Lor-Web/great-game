@@ -89,19 +89,14 @@ class UserController {
     }
   }
 
-  public async signinWithYandex(
+  public async createYandexSession(
     data: YandexSignInRequest,
-    dispatch: AppDispatch,
     signal: AbortSignal
   ) {
     const sessionVersion = this.sessionVersion
 
     await UserAPI.signinWithYandex(data, signal)
-    if (signal.aborted || sessionVersion !== this.sessionVersion) {
-      return null
-    }
-
-    return this.getUser(dispatch, signal, { allowOffline: false })
+    return !signal.aborted && sessionVersion === this.sessionVersion
   }
 
   public async getUser(
