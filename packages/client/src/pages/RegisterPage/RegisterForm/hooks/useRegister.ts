@@ -1,6 +1,8 @@
 import { Form, message } from 'antd'
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import UserController from '../../../../api/Controllers/UserController'
+import { MAIN_PAGE_PATH } from '../../../../shared/constants/routes.constant'
 import { useAppDispatch } from '../../../../store/hooks'
 import { ErrorMessage } from '../../../../utils/ErrorMessage'
 
@@ -17,6 +19,7 @@ export interface RegisterFields {
 
 export const useRegister = () => {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const [messageApi, contextHolder] = message.useMessage()
   const [form] = Form.useForm<RegisterFields>()
   const [loading, setLoading] = useState<boolean>(false)
@@ -60,6 +63,7 @@ export const useRegister = () => {
 
       messageApi.success('Регистрация успешно завершена!')
       form.resetFields()
+      navigate(MAIN_PAGE_PATH, { replace: true })
     } catch (error: unknown) {
       if (!isMountedRef.current || controller.signal.aborted) {
         console.warn('Запрос регистрации был отменен клиентом.')

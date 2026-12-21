@@ -3,23 +3,12 @@ import { Sequelize } from 'sequelize-typescript'
 import { Comment } from './tables/Comment'
 import { Topic } from './tables/Topic'
 
-export const createSequelizeAndSync = async (): Promise<Sequelize | null> => {
-  const { POSTGRES_HOST, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB } =
-    process.env
+export const createClientAndConnect = async (): Promise<Client> => {
+  const client = new Client({
+    connectionString: process.env.DATABASE_URL,
+  })
 
-  const sequelizeOptions: SequelizeOptions = {
-    host: POSTGRES_HOST || 'postgres',
-    port: 5432,
-    username: POSTGRES_USER || 'postgres',
-    password: POSTGRES_PASSWORD || 'postgres',
-    database: POSTGRES_DB || 'postgres',
-    dialect: 'postgres',
-    models: [Topic, Comment],
-  }
+  await client.connect()
 
-  const sequelize = new Sequelize(sequelizeOptions)
-  await sequelize.authenticate()
-  await sequelize.sync()
-
-  return sequelize
+  return client
 }
