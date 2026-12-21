@@ -15,4 +15,20 @@
   --text-light: #ffffff;
 
   --font-game: "Press Start 2P", cursive;
+
+  --profile-bg: var(--dark-overlay);
+  --profile-bg-light: rgba(255, 255, 255, 0.9);
+  --page-bg: var(--bg-blue-color);
+  --profile-text: #000;
+}
+
+/* тёмная тема */
+[data-theme="dark"] {
+  --button-bg-primary: #252525;
+
+  --profile-bg: rgba(255, 255, 255, 0.9);
+  --profile-bg-light: rgba(45, 45, 45, 0.95);
+  --page-bg: #18243d;
+
+  --profile-text: #fff;
 }

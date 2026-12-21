@@ -9,7 +9,8 @@
 }
 
 .background {
-  background: var(--bg-blue-color); /* Тот самый синий цвет неба из Марио */
+  background: var(--page-bg);
+  /* Тот самый синий цвет неба из Марио */
   font-family: "Press Start 2P", cursive;
   color: #ffffff;
   overflow: hidden;

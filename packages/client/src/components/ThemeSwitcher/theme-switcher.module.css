@@ -1,0 +1,16 @@
+.themeSwitcher {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: var(--text-light);
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  background: var(--button-bg-primary);
+  border: 1px solid var(--orange);
+  border-radius: 8px;
+}

@@ -4,6 +4,7 @@ import {
 } from '@reduxjs/toolkit'
 import type { Reducer, UnknownAction } from 'redux'
 import gameReducer from './gameSlice'
+import themeReducer from './themeSlice'
 import userReducer from './userSlice'
 
 type SliceReducer<S> = Reducer<S, UnknownAction, S | undefined>
@@ -11,6 +12,7 @@ type SliceReducer<S> = Reducer<S, UnknownAction, S | undefined>
 const reducers = {
   user: userReducer as SliceReducer<ReturnType<typeof userReducer>>,
   game: gameReducer as SliceReducer<ReturnType<typeof gameReducer>>,
+  theme: themeReducer as SliceReducer<ReturnType<typeof themeReducer>>,
 }
 
 export type AppPreloadedState = PreloadedStateShapeFromReducersMapObject<

@@ -1,5 +1,5 @@
 .background {
-  background: var(--bg-blue-color);
+  background: var(--page-bg);
   font-family: "Press Start 2P", cursive;
   color: var(--logo-color);
   width: 100%;
