@@ -74,3 +74,37 @@
 
 Если вам понадобится только один сервис, просто уточните какой в команде
 `docker compose up {sevice_name}`, например `docker compose up server`
+
+## Перенос данных из старой версии (./tmp/pgdata)
+
+Если вы раньше запускали проект, ваша база лежала в папке `./tmp/pgdata`.
+Теперь данные хранятся в именованном Docker-томе `pgdata`, и при первом
+запуске будет создана пустая база. Старые данные при этом не удаляются —
+их можно перенести.
+
+### Способ 1: через дамп 
+
+Поднимите PostgreSQL на старой папке и снимите дамп:
+
+   docker run --rm \
+     -v "\$(pwd)/tmp/pgdata:/var/lib/postgresql/data" \
+     -v "$(pwd)/tmp:/backup" \
+     postgres:14 \
+     bash -c "pg_dump -U postgres -d postgres -f /backup/db_backup.sql"
+
+    Запускаем проект с новым томом:
+     docker compose up -d postgres
+
+    Вставляем дамп:
+    docker exec -i prakticum-postgres \
+     psql -U postgres -d postgres < tmp/db_backup.sql
+
+
+### Способ 2: копирование файла (Версии postgres должны совпадать)
+
+    docker volume create great-game_pgdata
+    docker run --rm \
+    -v "$(pwd)/tmp/pgdata:/from" \
+    -v great-game_pgdata:/to \
+    alpine sh -c "cp -a /from/. /to/"
+    docker compose up -d

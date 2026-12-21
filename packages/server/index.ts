@@ -4,6 +4,7 @@ import { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import express from 'express'
 import type { ViteDevServer } from 'vite'
+import { createClientAndConnect } from './db'
 
 type RenderedData = {
   markup: string
@@ -178,6 +179,14 @@ async function startServer() {
       return res.status(500).send('Internal Server Error')
     }
   })
+
+  try {
+    await createClientAndConnect()
+    console.log('Database connected')
+  } catch (error) {
+    console.error('Database connection failed:', error)
+    process.exit(1)
+  }
 
   app.listen(PORT, () => {
     console.log(

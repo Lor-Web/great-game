@@ -5,13 +5,13 @@ WORKDIR /app
 
 FROM base AS builder
 
-COPY package.json yarn.lock ./
+COPY package.json yarn.lock lerna.json ./
+COPY packages/client/package.json ./packages/client/
+COPY packages/server/package.json ./packages/server/
 RUN yarn install --frozen-lockfile
 
 COPY . .
-
-RUN yarn lerna bootstrap
-RUN rm -rf /app/packages/client/dist/ && yarn build --scope=client
+RUN yarn build --scope=client
 
 FROM nginx:1.25-alpine AS production
 
