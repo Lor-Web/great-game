@@ -1,4 +1,4 @@
-import { BASE_URL } from '../config'
+import { BASE_URL, REQUEST_TIMEOUT_MS } from '../config'
 
 export enum METHODS {
   GET = 'GET',
@@ -66,7 +66,6 @@ function appendQueryParameters(urlObj: URL, data: QueryData): void {
 
 export class HTTPTransport {
   private readonly baseURL: string
-  private readonly defaultTimeout = 5000
   private cacheBustSequence = 0
 
   constructor(baseURL: string = BASE_URL) {
@@ -88,7 +87,7 @@ export class HTTPTransport {
   private request<T = unknown>(
     url: string,
     options: RequestOptions,
-    timeout: number = this.defaultTimeout
+    timeout: number = REQUEST_TIMEOUT_MS
   ): Promise<T> {
     const {
       headers = {},

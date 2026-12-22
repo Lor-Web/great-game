@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppShell } from './appShell'
 import { routes } from './routes'
 import { type AppPreloadedState, createAppStore, setClientStore } from './store'
+import { saveOfflineAccess, saveOfflineUser } from './utils/offlineAccess'
 import { registerServiceWorker } from './utils/registerServiceWorker'
 
 declare global {
@@ -16,6 +17,17 @@ declare global {
 // Подхватываем состояние, собранное на сервере
 const store = createAppStore(window.__INITIAL_STATE__)
 setClientStore(store)
+
+const initialUser = store.getState().user.user
+if (initialUser) {
+  try {
+    saveOfflineUser(initialUser)
+    saveOfflineAccess()
+  } catch (error) {
+    console.error('Не удалось обновить офлайн-профиль', error)
+  }
+}
+
 const router = createBrowserRouter(routes, {
   hydrationData: window.__staticRouterHydrationData as never,
 })

@@ -4,7 +4,7 @@ import dotenv from 'dotenv'
 import { defineConfig } from 'vite'
 import { generateSwManifest } from './plugins/generateSwManifest'
 
-dotenv.config()
+dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 
 // https://vitejs.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({

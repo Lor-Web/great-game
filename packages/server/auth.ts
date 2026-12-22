@@ -1,4 +1,5 @@
 import type { Request, RequestHandler } from 'express'
+import { AUTH_TIMEOUT_MS } from '../client/src/api/config'
 import { UserDTOSchema } from '../client/src/api/Schemas/user.schema'
 import {
   LOGIN_PAGE_PATH,
@@ -60,7 +61,7 @@ export const checkAuth: RequestHandler = async (req, res, next) => {
     const response = await fetch(`${apiUrl()}/auth/user`, {
       headers: { cookie },
       redirect: 'error',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
     })
     if (response.status === 401 || response.status === 403)
       return unauthorized()
@@ -69,7 +70,30 @@ export const checkAuth: RequestHandler = async (req, res, next) => {
     const user = UserDTOSchema.parse(await response.json())
     res.locals.user = user
   } catch {
-    res.status(503).json({ reason: 'Не удалось проверить авторизацию' })
+    const reason = 'Не удалось проверить авторизацию'
+    if (isApi || method !== 'GET') {
+      res.status(503).json({ reason })
+      return
+    }
+
+    res
+      .status(503)
+      .type('html')
+      .send(`<!doctype html>
+      <html lang="ru">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${reason}</title>
+        </head>
+        <body>
+          <main>
+            <h1>${reason}</h1>
+            <p>Сервис временно недоступен. Попробуйте ещё раз.</p>
+            <button type="button" onclick="location.reload()">Повторить</button>
+          </main>
+        </body>
+      </html>`)
     return
   }
   next()

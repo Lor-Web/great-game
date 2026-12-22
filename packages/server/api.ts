@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream'
 import { type RequestHandler, Router } from 'express'
+import { API_TIMEOUT_MS } from '../client/src/api/config'
 import { apiUrl, checkAuth, sessionCookie } from './auth'
 
 const proxyApi: RequestHandler = async (req, res) => {
@@ -14,7 +15,7 @@ const proxyApi: RequestHandler = async (req, res) => {
       method: req.method,
       headers,
       redirect: 'error',
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       init.body = Readable.toWeb(req) as ReadableStream

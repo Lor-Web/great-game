@@ -1,28 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-// Проверяем, что запрос идет к внешнему серверу
-const isExternalApiRequest = (url: URL) =>
-  !url.host.includes('localhost:3000') && !url.host.includes('127.0.0.1')
+import { isSignIn, mockUser } from './api'
 
 test.describe('Страница авторизации (LoginPage E2E)', () => {
   test.beforeEach(async ({ page }) => {
-    // По умолчанию на любой внешний GET-запрос возвращаем 401 Unauthorized,
-    await page.route(
-      url => isExternalApiRequest(url),
-      async route => {
-        if (route.request().method() === 'GET') {
-          await route.fulfill({
-            status: 401,
-            contentType: 'application/json',
-            body: JSON.stringify({ message: 'Unauthorized' }),
-          })
-        } else {
-          // POST и другие запросы по умолчанию пропускаем
-          await route.continue()
-        }
-      }
-    )
-
+    await mockUser(page)
     await page.goto('/')
   })
 
@@ -58,21 +40,13 @@ test.describe('Страница авторизации (LoginPage E2E)', () => {
   test('должен выводить ошибку бэкенда при неверных учетных данных (обработка catch-блока хука)', async ({
     page,
   }) => {
-    // Перехватываем внешний запрос авторизации и возвращаем ошибку
-    await page.route(
-      url => isExternalApiRequest(url),
-      async route => {
-        if (route.request().method() === 'POST') {
-          await route.fulfill({
-            status: 401,
-            contentType: 'application/json',
-            body: JSON.stringify({ message: 'Неверный логин или пароль.' }),
-          })
-        } else {
-          await route.continue()
-        }
-      }
-    )
+    await page.route('**/api/v2/auth/signin', route => {
+      if (!isSignIn(route.request())) return route.fallback()
+      return route.fulfill({
+        status: 401,
+        json: { reason: 'Неверный логин или пароль.' },
+      })
+    })
 
     await page.getByPlaceholder('Введите ваш логин').fill('wrong_user')
     await page.getByPlaceholder('Ваш пароль').fill('wrong_password')
@@ -96,26 +70,18 @@ test.describe('Страница авторизации (LoginPage E2E)', () => {
       phone: '+79991112233',
       avatar: null,
     }
-    // POST вход и проверка профиля в ProtectedLayout
-    await page.route(
-      url => isExternalApiRequest(url),
-      async route => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(mockUserData),
-        })
-      }
-    )
+    await page.route('**/api/v2/auth/signin', async route => {
+      if (!isSignIn(route.request())) return route.fallback()
+      await mockUser(page, mockUserData)
+      await route.fulfill({ status: 200, body: 'OK' })
+    })
 
     await page.getByPlaceholder('Введите ваш логин').fill('best_player')
     await page.getByPlaceholder('Ваш пароль').fill('correct_password_123')
 
-    // Настраиваем безопасное ожидание ответа
-    const responsePromise = page.waitForResponse(response => {
-      const url = new URL(response.url())
-      return isExternalApiRequest(url) && response.request().method() === 'POST'
-    })
+    const responsePromise = page.waitForResponse(response =>
+      isSignIn(response.request())
+    )
 
     await page.getByRole('button', { name: 'Войти в аккаунт' }).click()
     await responsePromise
