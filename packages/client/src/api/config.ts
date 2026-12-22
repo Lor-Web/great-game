@@ -1,2 +1,5 @@
-export const BASE_URL =
-  import.meta.env.VITE_API_URL || 'https://ya-praktikum.tech/api/v2'
+export const BASE_URL = '/api/v2'
+export const AUTH_TIMEOUT_MS = 5000
+export const API_TIMEOUT_MS = 30000
+// Прокси сначала проверяет сессию, затем выполняет запрос. Оставляем запас на сеть.
+export const REQUEST_TIMEOUT_MS = AUTH_TIMEOUT_MS + API_TIMEOUT_MS + 5000

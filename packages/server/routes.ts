@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { ForumAPI } from './api/ForumApi'
-import { authMiddleware } from './middlewares/AuthMiddleware'
 import { validateParams, validateQuery } from './middlewares/Common'
 import { validateBody } from './middlewares/validateForum'
 import {
@@ -110,7 +109,7 @@ const forumRoutes = (router: Router) => {
     ForumAPI.deleteReaction('topic')
   )
 
-  router.use('/forum', authMiddleware, forumRouter)
+  router.use('/forum', forumRouter)
 }
 
 const router: Router = Router()

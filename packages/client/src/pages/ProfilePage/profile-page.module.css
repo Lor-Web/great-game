@@ -5,9 +5,10 @@
   color: var(--profile-text);
   width: 100vw;
   min-height: 100vh;
-  background-image: url("../../../public/main-bg.png");
+  background-image: url("../../../public/game-cover.png");
   background-position-y: bottom;
-  background-repeat: repeat-x;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
 
 .profileBg {
