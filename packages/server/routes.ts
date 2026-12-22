@@ -8,7 +8,6 @@ import {
   paginationQuerySchema,
   reactionCodeBodySchema,
   reactionParamsSchema,
-  topicIdParamSchema,
   topicTitleSchema,
 } from './validators/forumSchemas'
 
@@ -47,13 +46,11 @@ const forumRoutes = (router: Router) => {
   // Комментарии
   forumRouter.post(
     '/topics/:topicId/comments',
-    validateParams(topicIdParamSchema),
     validateBody(commentContentSchema),
     ForumAPI.createComment
   )
   forumRouter.get(
     '/topics/:topicId/comments',
-    validateParams(topicIdParamSchema),
     validateQuery(paginationQuerySchema),
     ForumAPI.getComments
   )

@@ -3,6 +3,7 @@ import {
   type PreloadedStateShapeFromReducersMapObject,
 } from '@reduxjs/toolkit'
 import type { Reducer, UnknownAction } from 'redux'
+import forumReducer from './forumSlice'
 import gameReducer from './gameSlice'
 import themeReducer from './themeSlice'
 import userReducer from './userSlice'
@@ -13,6 +14,7 @@ const reducers = {
   user: userReducer as SliceReducer<ReturnType<typeof userReducer>>,
   game: gameReducer as SliceReducer<ReturnType<typeof gameReducer>>,
   theme: themeReducer as SliceReducer<ReturnType<typeof themeReducer>>,
+  forum: forumReducer as SliceReducer<ReturnType<typeof forumReducer>>,
 }
 
 export type AppPreloadedState = PreloadedStateShapeFromReducersMapObject<

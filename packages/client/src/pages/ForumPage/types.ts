@@ -1,9 +1,21 @@
 export interface TopicRecord {
-  id: string
+  id: number
   title: string
-  lastMessage: string
-  themes: number
-  messages: number
+  authorId: number
+  author?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CommentRecord {
+  id: number
+  content: string
+  topicId: number
+  parentId?: number
+  authorId: number
+  author?: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface ForumPageProps {
@@ -11,18 +23,22 @@ export interface ForumPageProps {
 }
 
 export interface MessageProps {
-  id: string
+  id: number
   content: string
   time: string
   author: {
     avatar?: string
-    name: string
+    name?: string
+    id?: number
   }
 }
 export interface ThemeReacord {
   id: string
   title: string
+  authorId: number
   author: string
-  lastMessage: string
-  answers: number
+  createdAt: string
+  updatedAt: string
+  //lastMessage: string
+  //answers: number
 }
