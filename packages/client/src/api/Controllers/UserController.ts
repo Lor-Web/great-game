@@ -264,13 +264,13 @@ class UserController {
 
     try {
       await UserAPI.logout()
-      clearOfflineAccess()
-      clearOfflineUser()
-      dispatch(clearUser())
     } catch (error) {
-      console.error('logout error:', error)
-      throw error
+      if (!isHTTPError(error) || error.status !== 401) throw error
     }
+
+    clearOfflineAccess()
+    clearOfflineUser()
+    dispatch(clearUser())
   }
 
   // Обновление данных пользователя

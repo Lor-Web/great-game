@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-const isExternalApiRequest = (url: URL) =>
-  !url.host.includes('localhost:3000') && !url.host.includes('127.0.0.1')
+import { mockUser } from './api'
 
 test.describe('Страница игры и игровой движок', () => {
   test.beforeEach(async ({ page }) => {
@@ -16,54 +15,11 @@ test.describe('Страница игры и игровой движок', () => 
       phone: '+79991112233',
     }
 
-    await page.route(
-      url => isExternalApiRequest(url),
-      async route => {
-        const request = route.request()
-
-        // Обрабатываем запросы браузера для работы CORS
-        if (request.method() === 'OPTIONS') {
-          await route.fulfill({
-            status: 204,
-            headers: {
-              'Access-Control-Allow-Origin': 'http://localhost:3000',
-              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-              'Access-Control-Allow-Credentials': 'true',
-            },
-          })
-          return
-        }
-
-        // Возвращаем мок-профиль пользователя на запрос проверки авторизации
-        if (
-          request.url().includes('/auth/user') &&
-          request.method() === 'GET'
-        ) {
-          await route.fulfill({
-            status: 200,
-            contentType: 'application/json',
-            headers: {
-              'Access-Control-Allow-Origin': 'http://localhost:3000',
-              'Access-Control-Allow-Credentials': 'true',
-            },
-            body: JSON.stringify(mockUserData),
-          })
-          return
-        }
-
-        // Заглушка для остальных запросов
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          headers: {
-            'Access-Control-Allow-Origin': 'http://localhost:3000',
-            'Access-Control-Allow-Credentials': 'true',
-          },
-          body: JSON.stringify({ result: 'OK' }),
-        })
-      }
-    )
+    await mockUser(page, mockUserData)
+    await page.route('**/api/v2/leaderboard', route => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      return route.fulfill({ status: 200, body: 'OK' })
+    })
 
     // Переходим на страницу игры
     await page.goto('/game')

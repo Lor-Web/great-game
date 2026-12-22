@@ -4,6 +4,8 @@ import { Readable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import express from 'express'
 import type { ViteDevServer } from 'vite'
+import { checkAuth } from '../../server/auth'
+import type { UserDTO } from '../src/api/Schemas/user.schema'
 
 type RenderedData = {
   markup: string
@@ -16,7 +18,7 @@ type RenderResult =
   | (RenderedData & { statusCode: number })
 
 type RenderModule = {
-  renderPage: (request: Request) => Promise<RenderResult>
+  renderPage: (request: Request, user?: UserDTO) => Promise<RenderResult>
   renderErrorPage: (
     error: unknown
   ) => Promise<RenderedData & { statusCode: number }>
@@ -111,6 +113,7 @@ async function startServer() {
     )) as RenderModule
   }
 
+  app.use(checkAuth)
   app.use(async (req, res) => {
     if (isProd && path.extname(req.path) !== '') {
       return res.status(404).end()
@@ -137,7 +140,7 @@ async function startServer() {
         throw new Error('SSR entry module is not loaded')
       }
 
-      const result = await entry.renderPage(request)
+      const result = await entry.renderPage(request, res.locals.user)
 
       if ('redirect' in result) {
         return res.redirect(result.statusCode, result.redirect)
