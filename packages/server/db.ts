@@ -1,6 +1,8 @@
 import type { SequelizeOptions } from 'sequelize-typescript'
 import { Sequelize } from 'sequelize-typescript'
+import { createReactions } from './migrations/createReactions'
 import { Comment } from './tables/Comment'
+import { Reaction } from './tables/Reaction'
 import { Topic } from './tables/Topic'
 
 export const createSequelizeAndSync = async (): Promise<Sequelize | null> => {
@@ -14,11 +16,22 @@ export const createSequelizeAndSync = async (): Promise<Sequelize | null> => {
     password: POSTGRES_PASSWORD || 'postgres',
     database: POSTGRES_DB || 'postgres',
     dialect: 'postgres',
-    models: [Topic, Comment],
+    models: [Topic, Comment, Reaction],
   }
 
-  const sequelize = new Sequelize(sequelizeOptions)
+  const sequelize = process.env.DATABASE_URL
+    ? new Sequelize(process.env.DATABASE_URL, {
+        dialect: 'postgres',
+        models: [Topic, Comment, Reaction],
+      })
+    : new Sequelize(sequelizeOptions)
+
   await sequelize.authenticate()
+
+  await Topic.sync()
+  await Comment.sync()
+  await createReactions(sequelize)
+
   await sequelize.sync()
 
   return sequelize

@@ -2,6 +2,7 @@ import type {
   CreationOptional,
   InferAttributes,
   InferCreationAttributes,
+  NonAttribute,
 } from 'sequelize'
 import {
   AutoIncrement,
@@ -9,13 +10,14 @@ import {
   Column,
   DataType,
   ForeignKey,
+  HasMany,
   Index,
   Model,
   PrimaryKey,
   Table,
 } from 'sequelize-typescript'
+import { Reaction } from './Reaction'
 import { Topic } from './Topic'
-//todo import { Reaction } from './Reaction'
 
 @Table({ tableName: 'comments' })
 export class Comment extends Model<
@@ -60,6 +62,6 @@ export class Comment extends Model<
   parent?: Comment
 
   // Связь с реакциями
-  //@HasMany(() => Reaction, { onDelete: 'CASCADE' })
-  //reactions!: Reaction[]
+  @HasMany(() => Reaction, { onDelete: 'CASCADE' })
+  declare reactions?: NonAttribute<Reaction[]>
 }

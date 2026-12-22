@@ -7,6 +7,9 @@ import {
   commentContentSchema,
   idParamSchema,
   paginationQuerySchema,
+  reactionCodeBodySchema,
+  reactionParamsSchema,
+  topicIdParamSchema,
   topicTitleSchema,
 } from './validators/forumSchemas'
 
@@ -63,6 +66,46 @@ const forumRoutes = (router: Router) => {
     '/comments/:id',
     validateParams(idParamSchema),
     ForumAPI.deleteComment
+  )
+
+  // Реакции на комментарии
+  forumRouter.post(
+    '/comments/:id/reactions',
+    validateParams(idParamSchema),
+    validateBody(reactionCodeBodySchema),
+    ForumAPI.createReaction('comment')
+  )
+
+  forumRouter.get(
+    '/comments/:id/reactions',
+    validateParams(idParamSchema),
+    ForumAPI.getReactions('comment')
+  )
+
+  forumRouter.delete(
+    '/comments/:id/reactions/:code',
+    validateParams(reactionParamsSchema),
+    ForumAPI.deleteReaction('comment')
+  )
+
+  // Реакции на топики
+  forumRouter.post(
+    '/topics/:id/reactions',
+    validateParams(idParamSchema),
+    validateBody(reactionCodeBodySchema),
+    ForumAPI.createReaction('topic')
+  )
+
+  forumRouter.get(
+    '/topics/:id/reactions',
+    validateParams(idParamSchema),
+    ForumAPI.getReactions('topic')
+  )
+
+  forumRouter.delete(
+    '/topics/:id/reactions/:code',
+    validateParams(reactionParamsSchema),
+    ForumAPI.deleteReaction('topic')
   )
 
   router.use('/forum', authMiddleware, forumRouter)
