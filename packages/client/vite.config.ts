@@ -35,7 +35,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   plugins: [react(), !isSsrBuild && generateSwManifest()],
   ssr: {
-    noExternal: [/^antd$/, /^rc-/, /^@rc-component\//],
+    noExternal: true,
   },
   test: {
     globals: true,

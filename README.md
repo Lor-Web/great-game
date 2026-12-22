@@ -74,3 +74,80 @@
 
 Если вам понадобится только один сервис, просто уточните какой в команде
 `docker compose up {sevice_name}`, например `docker compose up server`
+
+## API реакций эмодзи
+
+Базовый путь: `/api/forum`
+
+`{target}` — `topics` или `comments`, `:id` — ID топика или комментария.
+
+| Метод | Путь | Ответ |
+| --- | --- | --- |
+| POST | `/{target}/:id/reactions` | 201 — объект реакции |
+| GET | `/{target}/:id/reactions` | 200 — список реакций |
+| DELETE | `/{target}/:id/reactions/:code` | 200 — `{"deleted": true}` |
+
+Код эмодзи — `EmojiClickData.unified` из `emoji-picker-react`.
+
+Пример тела POST-запроса:
+
+```json
+{ "code": "1f44d" }
+```
+
+Пример ответа GET-запроса:
+
+```json
+[
+  { "code": "1f44d", "count": 2, "reactedByMe": true }
+]
+```
+
+- `count` — количество реакций с данным кодом.
+- `reactedByMe` — наличие реакции у текущего пользователя.
+
+Повторное добавление той же реакции возвращает `409 Conflict`:
+
+```json
+{ "reason": "Реакция уже существует" }
+```
+
+Ошибки: `400` — невалидные данные, `403` — нет авторизации,
+`404` — сущность или реакция не найдена, `500` — ошибка сервера.
+
+Удалять можно только собственные реакции.
+Авторизация временно использует заглушку с ID пользователя `123`.
+
+## Перенос данных из старой версии (./tmp/pgdata)
+
+Если вы раньше запускали проект, ваша база лежала в папке `./tmp/pgdata`.
+Теперь данные хранятся в именованном Docker-томе `pgdata`, и при первом
+запуске будет создана пустая база. Старые данные при этом не удаляются —
+их можно перенести.
+
+### Способ 1: через дамп 
+
+Поднимите PostgreSQL на старой папке и снимите дамп:
+
+   docker run --rm \
+     -v "\$(pwd)/tmp/pgdata:/var/lib/postgresql/data" \
+     -v "$(pwd)/tmp:/backup" \
+     postgres:14 \
+     bash -c "pg_dump -U postgres -d postgres -f /backup/db_backup.sql"
+
+    Запускаем проект с новым томом:
+     docker compose up -d postgres
+
+    Вставляем дамп:
+    docker exec -i prakticum-postgres \
+     psql -U postgres -d postgres < tmp/db_backup.sql
+
+
+### Способ 2: копирование файла (Версии postgres должны совпадать)
+
+    docker volume create great-game_pgdata
+    docker run --rm \
+    -v "$(pwd)/tmp/pgdata:/from" \
+    -v great-game_pgdata:/to \
+    alpine sh -c "cp -a /from/. /to/"
+    docker compose up -d

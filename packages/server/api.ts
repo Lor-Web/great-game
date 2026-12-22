@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { type RequestHandler, Router } from 'express'
 import { API_TIMEOUT_MS } from '../client/src/api/config'
-import { apiUrl, checkAuth, sessionCookie } from './auth'
+import { apiUrl, sessionCookie } from './auth'
 
 const proxyApi: RequestHandler = async (req, res) => {
   const headers = new Headers()
@@ -51,7 +51,5 @@ const proxyApi: RequestHandler = async (req, res) => {
 }
 
 export const apiRouter = Router()
-apiRouter.use(checkAuth)
 apiRouter.get('/v2/auth/user', (_req, res) => res.json(res.locals.user))
 apiRouter.use('/v2', proxyApi)
-apiRouter.use((_req, res) => res.sendStatus(404))

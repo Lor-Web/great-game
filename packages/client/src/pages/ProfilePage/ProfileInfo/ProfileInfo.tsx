@@ -20,6 +20,7 @@ export const ProfileInfo = ({
   const dispatch = useAppDispatch()
   const [form] = Form.useForm<ProfileUpdateRequest>()
   const [isLoading, setIsLoading] = useState(false)
+  const [messageApi, contextHolder] = message.useMessage()
 
   const handleEdit = () => {
     onEdit()
@@ -42,11 +43,11 @@ export const ProfileInfo = ({
 
       if (!updatedUser) return
 
-      message.success('Данные успешно обновлены')
+      messageApi.success('Данные успешно обновлены')
       onSuccess()
     } catch (error) {
       console.error('Ошибка обновления профиля:', error)
-      message.error('Не удалось обновить данные')
+      messageApi.error('Не удалось обновить данные')
     } finally {
       setIsLoading(false)
     }
@@ -68,6 +69,7 @@ export const ProfileInfo = ({
   if (!isEditing) {
     return (
       <section>
+        {contextHolder}
         <p>
           Имя:{' '}
           <span className={styles.userData}>
@@ -110,6 +112,7 @@ export const ProfileInfo = ({
 
   return (
     <section>
+      {contextHolder}
       <h2>Редактирование данных</h2>
 
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
