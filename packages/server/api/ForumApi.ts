@@ -5,6 +5,7 @@ import {
 } from '../services/ForumCommentService'
 import {
   forumReactionService,
+  ReactionLimitError,
   type ReactionSummary,
   type ReactionTarget,
 } from '../services/ForumReactionService'
@@ -350,6 +351,10 @@ export class ForumAPI {
 
         return response.status(201).json(reaction)
       } catch (error) {
+        if (error instanceof ReactionLimitError) {
+          return response.status(409).json({ reason: error.message })
+        }
+
         if (error instanceof ForeignKeyConstraintError) {
           return response.status(404).json({ reason: notFoundReason })
         }
