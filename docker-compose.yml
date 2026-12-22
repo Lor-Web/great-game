@@ -1,3 +1,4 @@
+
 services:
   client:
     container_name: prakticum-client
@@ -8,6 +9,24 @@ services:
     restart: always
     ports:
       - "${CLIENT_PORT}:80"
+    depends_on:
+      server:
+        condition: service_started
+      client-ssr:
+        condition: service_started
+    networks:
+      - app-network
+
+  client-ssr:
+    container_name: prakticum-client-ssr
+    image: prakticum-client-ssr
+    build:
+      context: .
+      dockerfile: Dockerfile.ssr
+    restart: always
+    environment:
+      NODE_ENV: production
+      SSR_PORT: ${SSR_PORT:-3002}
     depends_on:
       server:
         condition: service_started
