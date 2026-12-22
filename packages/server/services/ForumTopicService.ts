@@ -10,8 +10,10 @@ export interface FindTopicRequest {
 }
 
 export interface CreateTopicRequest {
-  title: string
-  authorId: number
+  data: {
+    title: string
+    authorId: number
+  }
 }
 
 export interface UpdateTopicRequest {
@@ -20,8 +22,8 @@ export interface UpdateTopicRequest {
 }
 
 export class ForumTopicService implements BaseRESTService {
-  public create = (data: CreateTopicRequest) => {
-    return Topic.create(data)
+  public create = (d: CreateTopicRequest['data']) => {
+    return Topic.create(d)
   }
 
   public find = (query: FindTopicRequest = {}) => {
@@ -40,7 +42,7 @@ export class ForumTopicService implements BaseRESTService {
       where,
       limit,
       offset,
-      order: [['createdAt', 'id', 'DESC']],
+      order: [['id', 'DESC']],
     })
   }
 

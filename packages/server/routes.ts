@@ -45,13 +45,11 @@ const forumRoutes = (router: Router) => {
   // Комментарии
   forumRouter.post(
     '/topics/:topicId/comments',
-    validateParams(idParamSchema),
     validateBody(commentContentSchema),
     ForumAPI.createComment
   )
   forumRouter.get(
     '/topics/:topicId/comments',
-    validateParams(idParamSchema),
     validateQuery(paginationQuerySchema),
     ForumAPI.getComments
   )

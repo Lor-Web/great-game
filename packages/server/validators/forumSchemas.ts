@@ -8,32 +8,36 @@ import {
 const MAX_COMMENT_LENGTH = 5000
 
 export const topicTitleSchema = z.object({
-  title: z
-    .string({
-      error: issue =>
-        issue.input === undefined
-          ? 'Поле title обязательно'
-          : 'Поле title должно быть строкой',
-    })
-    .trim()
-    .min(1, 'Заголовок топика не может быть пустым')
-    .max(255, 'Заголовок не должен превышать 255 символов'),
+  data: z.object({
+    title: z
+      .string({
+        error: issue =>
+          issue.input === undefined
+            ? 'Поле title обязательно'
+            : 'Поле title должно быть строкой',
+      })
+      .trim()
+      .min(1, 'Заголовок топика не может быть пустым')
+      .max(255, 'Заголовок не должен превышать 255 символов'),
+  }),
 })
 
 export const commentContentSchema = z.object({
-  content: z
-    .string({
-      error: issue =>
-        issue.input === undefined
-          ? 'Поле content обязательно'
-          : 'Поле content должно быть строкой',
-    })
-    .trim()
-    .min(1, 'Текст комментария не может быть пустым')
-    .max(
-      MAX_COMMENT_LENGTH,
-      `Комментарий не должен превышать ${MAX_COMMENT_LENGTH} символов`
-    ),
+  data: z.object({
+    content: z
+      .string({
+        error: issue =>
+          issue.input === undefined
+            ? 'Поле content обязательно'
+            : 'Поле content должно быть строкой',
+      })
+      .trim()
+      .min(1, 'Текст комментария не может быть пустым')
+      .max(
+        MAX_COMMENT_LENGTH,
+        `Комментарий не должен превышать ${MAX_COMMENT_LENGTH} символов`
+      ),
+  }),
 })
 
 export const idParamSchema = z.object({

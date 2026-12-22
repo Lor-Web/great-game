@@ -4,7 +4,6 @@ import { ForumContent } from './pages/ForumPage/ForumContent/ForumContent'
 import {
   ForumPage,
   forumSectionsLoader,
-  forumThemesLoader,
   themeMessagesLoader,
 } from './pages/ForumPage/ForumPage'
 import { Themes } from './pages/ForumPage/Themes/Themes'
@@ -71,11 +70,6 @@ export const routes = [
             path: FORUM_PAGE_PATH,
             Component: ForumPage,
             loader: forumSectionsLoader,
-          },
-          {
-            path: FORUM_SECTION_PAGE_PATH,
-            Component: Themes,
-            loader: forumThemesLoader,
           },
           {
             path: THEME_PAGE_PATH,
