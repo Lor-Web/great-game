@@ -1,0 +1,29 @@
+ARG NODE_VERSION=22
+
+FROM node:${NODE_VERSION}-bookworm AS builder
+
+WORKDIR /app
+
+COPY package.json yarn.lock lerna.json ./
+COPY packages/client/package.json ./packages/client/
+COPY packages/server/package.json ./packages/server/
+
+RUN yarn install --frozen-lockfile
+
+COPY . .
+
+RUN yarn --cwd packages/client build
+
+FROM node:${NODE_VERSION}-bookworm-slim AS production
+
+ENV NODE_ENV=production
+ENV SSR_PORT=3002
+
+WORKDIR /app/packages/client
+
+COPY --from=builder /app/node_modules /app/node_modules
+COPY --from=builder /app/packages/client/dist ./dist
+
+EXPOSE 3002
+
+CMD ["node", "dist/server/client/server/index.js"]

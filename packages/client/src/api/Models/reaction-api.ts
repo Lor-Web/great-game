@@ -1,4 +1,3 @@
-import { SERVER_HOST } from '../../shared/constants/base.constant'
 import {
   ReactionListSchema,
   type ReactionSummary,
@@ -6,7 +5,7 @@ import {
 } from '../Schemas/reaction.schema'
 import HTTPTransport from '../services/HTTPTransport'
 
-const httpTransport = new HTTPTransport(SERVER_HOST)
+const httpTransport = new HTTPTransport('/')
 
 class ReactionApi {
   getReactions(target: ReactionTarget, id: number, signal?: AbortSignal) {

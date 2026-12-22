@@ -4,16 +4,18 @@ import dotenv from 'dotenv'
 import { defineConfig } from 'vite'
 import { generateSwManifest } from './plugins/generateSwManifest'
 
-dotenv.config()
+dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 
 // https://vitejs.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({
   server: {
     port: Number(process.env.CLIENT_PORT) || 3000,
+    proxy: { '/api/': `http://localhost:${process.env.SERVER_PORT || 3001}` },
   },
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, 'src/shared'),
+      '@ant-design/icons/es': '@ant-design/icons/lib',
     },
   },
   define: {
@@ -34,7 +36,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   plugins: [react(), !isSsrBuild && generateSwManifest()],
   ssr: {
-    noExternal: true,
+    noExternal: [/^antd$/, /^rc-/, /^@rc-component\//],
   },
   test: {
     globals: true,

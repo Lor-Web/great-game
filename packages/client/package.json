@@ -6,7 +6,7 @@
     "build": "yarn build:client && yarn build:ssr && yarn build:server",
     "build:client": "vite build --outDir dist/client",
     "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist/ssr",
-    "build:server": "tsc server/index.ts --outDir server --module nodenext --moduleResolution nodenext --target es2022 --esModuleInterop --skipLibCheck",
+    "build:server": "tsc server/index.ts --outDir dist/server --module nodenext --moduleResolution nodenext --target es2022 --esModuleInterop --skipLibCheck",
     "preview": "vite preview --outDir dist/client",
     "test": "vitest run",
     "test:watch": "vitest"

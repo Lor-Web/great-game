@@ -1,7 +1,9 @@
 import { Card, Flex, Typography } from 'antd'
 import type React from 'react'
 import { Helmet } from 'react-helmet-async'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { MAIN_PAGE_PATH } from '../../shared/constants/routes.constant'
+import { useAppSelector } from '../../store/hooks'
 import styles from '../AuthLayout/AuthLayout.module.css'
 import LoginForm from './LoginForm/LoginForm'
 import { YandexLogin } from './YandexLogin'
@@ -9,6 +11,12 @@ import { YandexLogin } from './YandexLogin'
 const { Title, Text } = Typography
 
 export const LoginPage: React.FC = () => {
+  const { isAuth, isLoading } = useAppSelector(state => state.user)
+
+  if (!isLoading && isAuth) {
+    return <Navigate to={MAIN_PAGE_PATH} replace />
+  }
+
   return (
     <Flex
       flex="auto"

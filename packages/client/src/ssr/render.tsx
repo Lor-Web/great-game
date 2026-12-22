@@ -6,11 +6,13 @@ import {
   createStaticRouter,
   StaticRouterProvider,
 } from 'react-router-dom'
+import type { UserDTO } from '../api/Schemas/user.schema'
 import { AppShell } from '../appShell'
 import { ServerErrorPage } from '../pages/ServerErrorPage/ServerErrorPage'
 import { routes } from '../routes'
 import { SERVER_ERROR_PAGE_PATH } from '../shared/constants/routes.constant'
 import { createAppStore } from '../store'
+import { setLoading, setUser } from '../store/userSlice'
 
 export type RenderedData = {
   markup: string
@@ -18,8 +20,12 @@ export type RenderedData = {
   antdStyleTags: string
 }
 
-function renderAppParts(element: ReactElement): RenderedData {
+function renderAppParts(element: ReactElement, user?: UserDTO): RenderedData {
   const store = createAppStore()
+  if (user) {
+    store.dispatch(setUser(user))
+    store.dispatch(setLoading(false))
+  }
   const styleCache = createCache()
 
   const markup = renderToString(
@@ -37,7 +43,7 @@ function renderAppParts(element: ReactElement): RenderedData {
   return { markup, state, antdStyleTags }
 }
 
-export async function renderPage(request: Request) {
+export async function renderPage(request: Request, user?: UserDTO) {
   const { query, dataRoutes } = createStaticHandler(routes)
   const context = await query(request)
 
@@ -50,7 +56,8 @@ export async function renderPage(request: Request) {
 
   const router = createStaticRouter(dataRoutes, context)
   const parts = renderAppParts(
-    <StaticRouterProvider router={router} context={context} hydrate />
+    <StaticRouterProvider router={router} context={context} hydrate />,
+    user
   )
 
   return {
