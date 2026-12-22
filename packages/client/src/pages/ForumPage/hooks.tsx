@@ -1,6 +1,7 @@
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { Reactions } from '../../components/Reactions/Reactions'
 import styles from './forum-page.module.css'
 import type { TopicRecord } from './types'
 
@@ -37,6 +38,13 @@ export const useColumns = () => {
       //   dataIndex: 'answers',
       //   key: 'answers',
       // },
+      {
+        title: 'Реакции',
+        key: 'reactions',
+        render: (_, record: TopicRecord) => (
+          <Reactions target="topics" id={record.id} />
+        ),
+      },
     ],
     []
   )

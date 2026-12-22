@@ -40,7 +40,12 @@ export const ForumPage = () => {
   return (
     <main className={styles.page}>
       <h2 className={styles.title}>Темы раздела</h2>
-      <Table className={styles.table} columns={columns} dataSource={topics} />
+      <Table
+        className={styles.table}
+        columns={columns}
+        dataSource={topics}
+        rowKey="id"
+      />
       <Button className={styles.button} type="primary" onClick={showModal}>
         Новая тема
       </Button>
