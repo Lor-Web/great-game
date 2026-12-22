@@ -25,7 +25,9 @@ type RenderModule = {
 }
 
 const isProd = process.env.NODE_ENV === 'production'
-const PORT = Number(process.env.CLIENT_PORT ?? process.env.PORT ?? 3000)
+const PORT = Number(
+  process.env.SSR_PORT ?? process.env.PORT ?? process.env.CLIENT_PORT ?? 3000
+)
 
 function resolveClientRoot(): string {
   // Работает и при запуске из packages/server (dev), и из packages/server/dist/server (prod)

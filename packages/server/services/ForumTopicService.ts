@@ -40,7 +40,10 @@ export class ForumTopicService implements BaseRESTService {
       where,
       limit,
       offset,
-      order: [['createdAt', 'id', 'DESC']],
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'DESC'],
+      ],
     })
   }
 

@@ -15,6 +15,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, 'src/shared'),
+      '@ant-design/icons/es': '@ant-design/icons/lib',
     },
   },
   define: {
@@ -35,7 +36,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   },
   plugins: [react(), !isSsrBuild && generateSwManifest()],
   ssr: {
-    noExternal: true,
+    noExternal: [/^antd$/, /^rc-/, /^@rc-component\//],
   },
   test: {
     globals: true,
