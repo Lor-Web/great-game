@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ALLOWED_EMOJI_CODES } from '../constants/allowedEmojiCodes'
 import {
   createPositiveIntSchema,
   nonNegativeIntSchema,
@@ -6,6 +7,19 @@ import {
 } from './common'
 
 const MAX_COMMENT_LENGTH = 5000
+
+const reactionCodeSchema = z
+  .string({
+    error: issue =>
+      issue.input === undefined
+        ? 'Поле code обязательно'
+        : 'Поле code должно быть строкой',
+  })
+  .trim()
+  .min(1, 'Код реакции не может быть пустым')
+  .max(255, 'Код реакции не должен превышать 255 символов')
+  .regex(/^[0-9a-f]+(?:-[0-9a-f]+)*$/, 'Некорректный код реакции')
+  .refine(code => ALLOWED_EMOJI_CODES.has(code), 'Недопустимый код эмодзи')
 
 export const topicTitleSchema = z.object({
   title: z
@@ -36,6 +50,15 @@ export const commentContentSchema = z.object({
     ),
 })
 
+export const reactionCodeBodySchema = z.object({
+  code: reactionCodeSchema,
+})
+
+export const reactionParamsSchema = z.object({
+  id: positiveIntSchema,
+  code: reactionCodeSchema,
+})
+
 export const idParamSchema = z.object({
   id: positiveIntSchema,
 })
@@ -52,3 +75,4 @@ export const paginationQuerySchema = z.object({
 
 export type CreateTopicInput = z.infer<typeof topicTitleSchema>
 export type CommentContentInput = z.infer<typeof commentContentSchema>
+export type CreateReactionInput = z.infer<typeof reactionCodeBodySchema>

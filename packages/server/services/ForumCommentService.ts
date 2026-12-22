@@ -42,7 +42,10 @@ export class ForumCommentService implements BaseRESTService {
       where,
       limit,
       offset,
-      order: [['createdAt', 'id', 'ASC']],
+      order: [
+        ['createdAt', 'ASC'],
+        ['id', 'ASC'],
+      ],
     })
   }
 
