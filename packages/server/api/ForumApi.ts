@@ -46,7 +46,9 @@ export class ForumAPI {
   ) => {
     try {
       const {
-        body: { title },
+        body: {
+          data: { title },
+        },
       } = request
       const authorId = response.locals.user?.id
 
@@ -167,7 +169,7 @@ export class ForumAPI {
   ) => {
     try {
       const topicId = Number(request.params.topicId)
-      const { content, parentId } = request.body
+      const { content, parentId } = request.body.data
       const authorId = response.locals.user?.id
 
       if (Number.isNaN(topicId) || !content?.trim() || !authorId) {
@@ -215,6 +217,11 @@ export class ForumAPI {
     response: ExpressResponseModeledType<PaginatedResponse<Comment>>
   ) => {
     try {
+      console.log(
+        'Get comments request received',
+        request.params,
+        request.query
+      )
       const topicId = Number(request.params.topicId)
       if (Number.isNaN(topicId)) {
         return response.status(400).json({ reason: 'Некорректный ID топика' })

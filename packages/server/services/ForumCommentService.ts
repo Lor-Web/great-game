@@ -10,10 +10,12 @@ export interface FindCommentRequest {
 }
 
 export interface CreateCommentRequest {
-  content: string
-  topicId: number
-  authorId: number
-  parentId?: number | null
+  data: {
+    content: string
+    topicId: number
+    authorId: number
+    parentId?: number | null
+  }
 }
 
 export interface UpdateCommentRequest {
@@ -22,7 +24,7 @@ export interface UpdateCommentRequest {
 }
 
 export class ForumCommentService implements BaseRESTService {
-  public create = (data: CreateCommentRequest) => {
+  public create = (data: CreateCommentRequest['data']) => {
     return Comment.create(data)
   }
 

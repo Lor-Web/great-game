@@ -1,34 +1,42 @@
 import type { ColumnsType } from 'antd/es/table'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import styles from './forum-page.module.css'
 import type { TopicRecord } from './types'
 
 export const useColumns = () => {
   const columns = useMemo<ColumnsType<TopicRecord>>(
     () => [
       {
-        title: 'Раздел',
-        dataIndex: 'title',
+        title: 'Тема/Автор',
         key: 'title',
+        dataIndex: 'title',
         render: (title: string, record: TopicRecord) => (
-          <Link to={`/forum/${record.id}`}>{title}</Link>
+          <Link to={`/theme/${record.id}`}>
+            {
+              <div>
+                <div>{title} /</div>
+                <div className={styles.author}>{record.authorId}</div>
+              </div>
+            }
+          </Link>
         ),
       },
       {
-        title: 'Последнее сообщение',
-        dataIndex: 'lastMessage',
-        key: 'lastMessage',
+        title: 'Cоздано',
+        dataIndex: 'createdAt',
+        key: 'createdAt',
       },
       {
-        title: 'Тем',
-        dataIndex: 'themes',
-        key: 'themes',
+        title: 'Обновлено',
+        dataIndex: 'updatedAt',
+        key: 'updatedAt',
       },
-      {
-        title: 'Сообщений',
-        dataIndex: 'messages',
-        key: 'messages',
-      },
+      // {
+      //   title: 'Ответов',
+      //   dataIndex: 'answers',
+      //   key: 'answers',
+      // },
     ],
     []
   )
