@@ -1,8 +1,9 @@
 import { Avatar, Card } from 'antd'
+import { Reactions } from '../../../components/Reactions/Reactions'
 import type { MessageProps } from '../types'
 import styles from './message.module.css'
 
-export const Message = ({ content, time, author }: MessageProps) => {
+export const Message = ({ id, content, time, author }: MessageProps) => {
   return (
     <Card
       className={styles.card}
@@ -22,6 +23,7 @@ export const Message = ({ content, time, author }: MessageProps) => {
         className={styles.content}
         // biome-ignore lint/security/noDangerouslySetInnerHtml: safe via sanitize
         dangerouslySetInnerHTML={{ __html: content }}></div>
+      <Reactions target="comments" id={id} />
     </Card>
   )
 }

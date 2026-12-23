@@ -6,7 +6,6 @@ import { forumController } from '../../api/Controllers/ForumController'
 import { getClientStore, type RootState } from '../../store'
 import styles from './forum-page.module.css'
 import { useColumns } from './hooks'
-import { MessagesMock } from './mocks'
 import type { TopicRecord } from './types'
 
 export const ForumPage = () => {
@@ -42,7 +41,12 @@ export const ForumPage = () => {
   return (
     <main className={styles.page}>
       <h2 className={styles.title}>Темы раздела</h2>
-      <Table className={styles.table} columns={columns} dataSource={topics} />
+      <Table
+        className={styles.table}
+        columns={columns}
+        dataSource={topics}
+        rowKey="id"
+      />
       <Button className={styles.button} type="primary" onClick={showModal}>
         Новая тема
       </Button>

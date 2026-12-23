@@ -1,6 +1,15 @@
-import { QueryTypes } from 'sequelize'
+import { QueryTypes, Transaction } from 'sequelize'
 import { Reaction } from '../tables/Reaction'
 import type { BaseRESTService } from './BaseRESTService'
+
+const MAX_REACTIONS_PER_USER = 3
+
+export class ReactionLimitError extends Error {
+  constructor() {
+    super(`Можно добавить не более ${MAX_REACTIONS_PER_USER} реакций`)
+    this.name = 'ReactionLimitError'
+  }
+}
 
 export type ReactionTarget =
   | { commentId: number; topicId?: never }
@@ -20,11 +29,67 @@ export interface ReactionSummary {
 export type DeleteReactionRequest = CreateReactionRequest
 
 export class ForumReactionService implements BaseRESTService {
-  public create = (data: CreateReactionRequest) => {
-    return Reaction.findOrCreate({
-      where: data,
-      defaults: data,
-    })
+  public create = async (
+    data: CreateReactionRequest
+  ): Promise<[Reaction, boolean]> => {
+    const sequelize = Reaction.sequelize
+
+    if (!sequelize) {
+      throw new Error('Database connection is not initialized')
+    }
+
+    const target: ReactionTarget =
+      data.commentId !== undefined
+        ? { commentId: data.commentId }
+        : { topicId: data.topicId }
+
+    const lockKey =
+      data.commentId !== undefined
+        ? `forum-reactions:comment:${data.commentId}:${data.authorId}`
+        : `forum-reactions:topic:${data.topicId}:${data.authorId}`
+
+    return sequelize.transaction(
+      {
+        isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED,
+      },
+      async transaction => {
+        await sequelize.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended(:lockKey, 0))',
+          {
+            replacements: { lockKey },
+            type: QueryTypes.SELECT,
+            transaction,
+          }
+        )
+
+        const existingReaction = await Reaction.findOne({
+          where: data,
+          transaction,
+        })
+
+        if (existingReaction) {
+          return [existingReaction, false]
+        }
+
+        const count = await Reaction.count({
+          where: {
+            ...target,
+            authorId: data.authorId,
+          },
+          transaction,
+        })
+
+        if (count >= MAX_REACTIONS_PER_USER) {
+          throw new ReactionLimitError()
+        }
+
+        return Reaction.findOrCreate({
+          where: data,
+          defaults: data,
+          transaction,
+        })
+      }
+    )
   }
 
   public find = async (

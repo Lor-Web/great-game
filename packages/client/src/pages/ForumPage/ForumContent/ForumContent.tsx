@@ -1,14 +1,12 @@
-import { Button, Form, InputRef, message } from 'antd'
+import { Button, Form, message } from 'antd'
 import TextArea from 'antd/es/input/TextArea'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import { useSelector } from 'react-redux'
-import { useLoaderData } from 'react-router-dom'
 import { forumController } from '../../../api/Controllers/ForumController'
-import { sendMessage } from '../../../api/forum.api'
-import { getClientStore, type RootState } from '../../../store'
+import type { RootState } from '../../../store'
 import { useAppDispatch } from '../../../store/hooks'
 import { Message } from '../Message/Message'
-import type { CommentRecord, MessageProps } from '../types'
+import type { CommentRecord } from '../types'
 import styles from './forum-content.module.css'
 
 export const ForumContent = () => {
