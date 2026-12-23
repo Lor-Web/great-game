@@ -23,8 +23,9 @@ class ForumController {
   public async addTopic(dispatch: AppDispatch, data: { title: string }) {
     try {
       dispatch({ type: 'forum/setLoading', payload: true })
-      await forumApi.addTopic(data)
+      const result = await forumApi.addTopic(data)
       dispatch({ type: 'forum/setLoading', payload: false })
+      return result
     } catch (error) {
       dispatch({ type: 'forum/setError', payload: 'Failed to add topic' })
       dispatch({ type: 'forum/setLoading', payload: false })
@@ -62,8 +63,9 @@ class ForumController {
   ) {
     try {
       dispatch({ type: 'forum/setLoading', payload: true })
-      await forumApi.addComment(data)
+      const result = await forumApi.addComment(data)
       dispatch({ type: 'forum/setLoading', payload: false })
+      return result
     } catch (error) {
       dispatch({ type: 'forum/setError', payload: 'Failed to add comment' })
       dispatch({ type: 'forum/setLoading', payload: false })

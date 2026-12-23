@@ -3,6 +3,7 @@ import cors from 'cors'
 import dotenv from 'dotenv'
 import express from 'express'
 import { apiRouter } from './api'
+import themeRouter from './api/themeRouter'
 import { checkAuth } from './auth'
 import { createSequelizeAndSync } from './db'
 import router from './routes'
@@ -22,6 +23,7 @@ app.use(
   })
 )
 
+app.use('/api/theme', express.json(), themeRouter)
 app.use('/api', checkAuth, apiRouter, express.json(), router)
 
 async function startServer() {

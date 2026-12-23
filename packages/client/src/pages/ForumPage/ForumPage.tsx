@@ -6,7 +6,6 @@ import { forumController } from '../../api/Controllers/ForumController'
 import { getClientStore, type RootState } from '../../store'
 import styles from './forum-page.module.css'
 import { useColumns } from './hooks'
-import { MessagesMock } from './mocks'
 import type { TopicRecord } from './types'
 
 export const ForumPage = () => {
@@ -27,11 +26,13 @@ export const ForumPage = () => {
     const dispatch = getClientStore()?.dispatch
 
     if (dispatch) {
-      forumController.addTopic(dispatch, { title })
+      forumController.addTopic(dispatch, { title }).then(result => {
+        dispatch({ type: 'forum/setTopics', payload: [...topics, result] })
+      })
     }
 
     setIsModalOpen(false)
-  }, [])
+  }, [topics])
 
   const handleCancel = useCallback(() => {
     setIsModalOpen(false)

@@ -23,6 +23,7 @@ import UserAPI, {
   type YandexSignInRequest,
 } from '../Models/user-api'
 import type { HTTPError } from '../services/HTTPTransport'
+import ThemeController from './ThemeController'
 
 function isHTTPError(error: unknown): error is HTTPError {
   return (
@@ -266,6 +267,12 @@ class UserController {
       await UserAPI.logout()
     } catch (error) {
       if (!isHTTPError(error) || error.status !== 401) throw error
+    }
+
+    try {
+      await ThemeController.updateTheme('light', dispatch)
+    } catch (error) {
+      console.error('Не удалось сбросить гостевую тему:', error)
     }
 
     clearOfflineAccess()

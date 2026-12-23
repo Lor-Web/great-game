@@ -8,7 +8,6 @@ import {
   paginationQuerySchema,
   reactionCodeBodySchema,
   reactionParamsSchema,
-  topicIdParamSchema,
   topicTitleSchema,
 } from './validators/forumSchemas'
 

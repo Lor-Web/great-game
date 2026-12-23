@@ -7,9 +7,7 @@ interface ThemeState {
   current: Theme
 }
 
-const initialState: ThemeState = {
-  current: 'light',
-}
+const initialState: ThemeState = { current: 'light' }
 
 const themeSlice = createSlice({
   name: 'theme',
@@ -30,5 +28,4 @@ const themeSlice = createSlice({
 })
 
 export const { setTheme, toggleTheme } = themeSlice.actions
-
 export default themeSlice.reducer
