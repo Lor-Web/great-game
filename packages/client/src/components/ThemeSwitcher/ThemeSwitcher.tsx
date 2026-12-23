@@ -1,6 +1,6 @@
 import { Switch } from 'antd'
+import ThemeController from '../../api/Controllers/ThemeController'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
-import { setTheme } from '../../store/themeSlice'
 
 import styles from './theme-switcher.module.css'
 
@@ -8,8 +8,14 @@ export const ThemeSwitcher = () => {
   const currentTheme = useAppSelector(state => state.theme.current)
   const dispatch = useAppDispatch()
 
-  const handleThemeChange = (checked: boolean) => {
-    dispatch(setTheme(checked ? 'dark' : 'light'))
+  const handleThemeChange = async (checked: boolean) => {
+    const newTheme = checked ? 'dark' : 'light'
+
+    try {
+      await ThemeController.updateTheme(newTheme, dispatch)
+    } catch (error) {
+      console.error('Не удалось сохранить тему:', error)
+    }
   }
 
   return (

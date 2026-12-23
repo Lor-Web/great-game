@@ -36,6 +36,31 @@ export function sessionCookie(req: Request) {
   )
 }
 
+// Функция для API темы
+export async function getAuthenticatedUser(req: Request) {
+  const cookie = sessionCookie(req)
+
+  if (!cookie) {
+    return null
+  }
+
+  const response = await fetch(`${apiUrl()}/auth/user`, {
+    headers: { cookie },
+    redirect: 'error',
+    signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+  })
+
+  if (response.status === 401 || response.status === 403) {
+    return null
+  }
+
+  if (!response.ok) {
+    throw new Error('Auth service unavailable')
+  }
+
+  return UserDTOSchema.parse(await response.json())
+}
+
 export const checkAuth: RequestHandler = async (req, res, next) => {
   res.set('Cache-Control', 'no-store')
   const method = req.method === 'HEAD' ? 'GET' : req.method
